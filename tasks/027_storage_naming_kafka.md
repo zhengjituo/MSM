@@ -39,7 +39,8 @@ PD 版 `StartStorage`：启动时扫目录，正则 `^<前缀>-B[0-9]+-S([0-9]+)
 `fileNo = max(已有 S) + 1`。重启不覆盖、不跳号。我方现状 `sequence` 恒从 0 起 —— 缺口。
 
 ### 5. Kafka（文件完成通知）
-- 时机：dat 文件重命名完成（= 文件写完）后
+- 时机不变量 = **文件写完 + 关闭**；重命名只是完成标志（厂商在重命名成功后发）
+- 空文件（无帧）不发：厂商重命名线程找不到 `EB 91` 即告警退出、不发 Kafka
 - 载荷：**最终完整路径，纯字符串**（`publish_msg(topic, newFilePath)`）
 - 配置（app_config 软件参数段）：`kafkaEnabled` / `kafkaBroker` / `kafkaRenameTopic`
   - GMD 默认：`true` / `10.25.74.11:9094`（现场）/ `test-bin2hdf5`
@@ -94,7 +95,10 @@ PD 版 `StartStorage`：启动时扫目录，正则 `^<前缀>-B[0-9]+-S([0-9]+)
      钩子已在）重命名为 `B{firstB}`——firstB 已在内存跟踪（`module_storage.cpp:242-244` 首批帧
      `parseBunchID`），无需厂商那样独立重命名线程 + 回读磁盘首帧。厂商在完成点 enqueue 重命名
      （`data_storage_manager.cpp:383/477/690`，轮转与停采都发）
-   - 启动扫目录续 S 号（max+1）
+   - 弃 .tmp 不丢"安全关闭标志"：B0000 残留 = 上次未安全关闭，且残留**仍匹配** S 续号正则
+     （不重号）；.tmp 残留不匹配正则，重启后新文件可能与中断文件同号
+   - 启动扫目录续 S 号（max+1）——只启动时一次（每通道），S 在文件名固定尾部按位置截串即可；
+     完成时 rename 1 次 syscall；写帧热路径零涉及
    - config：`dataSavePath`/`fileName`/`runId` 三参数（吸收 felName/systemName/deviceName/expNo/runSerial 语义，旧键兼容读一期）
    - 验收：sim 栈 start/stop/轮转/重启，肉眼对文件名
 2. **027.2 实验站模式（PV 参数）**——桥在 STARTACQ=1 时一次性读：
@@ -103,7 +107,8 @@ PD 版 `StartStorage`：启动时扫目录，正则 `^<前缀>-B[0-9]+-S([0-9]+)
    - FEL 模式 runId 自增+1 持久化（回写 runtime config）
 3. **027.3 Kafka**——移植厂商 `KafkaPublisher` + 自带 librdkafka（vendor 树 3rd_library）：
    - config 加 `kafkaEnabled`/`kafkaBroker`/`kafkaRenameTopic`（我方默认 false，现场部署开启）
-   - 文件完成（重命名后）发最终完整路径（纯字符串）
+   - 触发点 = 轮转/停采两完成点在 close/rename 成功后；空文件删除不发
+   - 载荷 = 最终完整路径（纯字符串）
    - 验收：本地/现场 topic 消费核对
 4. 验收记录 + 文档（module_storage.md 更新命名规则）
 
