@@ -197,6 +197,12 @@ def gen_legacy(leg, prefix_env, hardcode, seen, chunks):
     add(f"{P}CARDCOUNT", "LONG")
     for x in range(1, cards + 1):
         add(f"{P}CARD{x}", "LONG")
+    # 卡级 X/Y/I 与运行状态（两客户端均用卡级名，与旧 db 对齐）
+    for x in range(1, cards + 1):
+        add(f"{P}CARD{x}OFFSETX", "DOUBLE")
+        add(f"{P}CARD{x}OFFSETY", "DOUBLE")
+        add(f"{P}CARD{x}LIGHT", "DOUBLE")
+        add(f"{P}CARDRUN{x}", "LONG")
     for x in range(1, cards + 1):
         for y in range(1, cpc + 1):
             b = f"{P}CARD{x}CHANNEL{y}"

@@ -1292,6 +1292,118 @@ record(waveform, "$(P)CARD4") {
     field(SCAN, "Passive")
 }
 
+record(waveform, "$(P)CARD1OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARDRUN1") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARDRUN2") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARDRUN3") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARDRUN4") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
 record(waveform, "$(P)CARD1CHANNEL1OFFSETX") {
     field(DTYP, "Soft Channel")
     field(NELM, "1")
@@ -2823,4 +2935,4 @@ record(stringin, "$(P)$(I)CTRL:resp") {
     field(SCAN, "Passive")
 }
 
-# total records: 357
+# total records: 373

@@ -598,6 +598,7 @@ static std::map<int, LegacyChCfg> g_legacyCh;            // N=1..16，N=(x-1)*4+
 static std::map<int, std::string> g_legacyCardModel;     // legacy 卡号 → CardType
 static std::vector<std::pair<PvEntry*, std::string>> g_legacyStatic;  // 启动后写一次
 static PvEntry* g_handshake = nullptr;                   // HANDSHAKE（桥 @1Hz 复位 1）
+static std::vector<PvEntry*> g_cardRun;                   // CARDRUN1-4（卡运行状态，变化时写 1/0）
 
 // config 里数值全存成字符串（"512"、"1.00"），统一按数字读
 static double jnum(const json& j, const std::string& key, double def) {
@@ -915,7 +916,7 @@ int main(int argc, char** argv) {
     if (gFast) gFast->vars.reserve(gFast->vars.size() + legacyCards * 3 + 8);
     if (gSlow) gSlow->vars.reserve(gSlow->vars.size() +
                          legacyCards * legacyCpc * 9 +   // 8 特征 + 1 DOWNSAMPLE 静态
-                         legacyCards + 9);               // CARDCOUNT + CARD1..N
+                         2 * legacyCards + 9);           // CARDCOUNT + CARD1..N + CARDRUN1..N
     if (gWave) gWave->vars.reserve(gWave->vars.size() +
                          legacyCards * legacyCpc + 8);
     auto addLegacyVar = [&](Group* g, const std::string& from,
@@ -981,6 +982,21 @@ int main(int argc, char** argv) {
                                  std::to_string(y) + "DOWNSAMPLE",
                             std::to_string(nspt));
         }
+    // CARDRUN1-4：卡运行状态（旧客户端 binary indicator）。本栈 start/stop 为
+    // 全局 → 各卡同值；桥跟踪 DAQ:running，变化时写（见主循环）
+    {
+        Group* g = gSlow ? gSlow : findGroup("fast");
+        if (g) {
+            for (int x = 1; x <= legacyCards; x++) {
+                PvEntry e;
+                e.from = "";
+                e.pv = expandPrefix("${P}CARDRUN" + std::to_string(x), env);
+                e.type = "long";
+                g->vars.push_back(e);
+                g_cardRun.push_back(&g->vars.back());
+            }
+        }
+    }
     // STARTACQ：1→START / 0→STOP，不复位（record 值即客户端显式状态）
     {
         PvEntry e;
@@ -1180,6 +1196,16 @@ int main(int argc, char** argv) {
                 running = (s == "true" || s == "1");
             }
             ctrlPublishStatus("daq_running", running ? "1" : "0");
+            // legacy: CARDRUN1-4 = 卡运行状态，变化才写
+            {
+                static std::string lastCardRun;
+                std::string cr = running ? "1" : "0";
+                if (cr != lastCardRun) {
+                    lastCardRun = cr;
+                    for (auto* e : g_cardRun)
+                        if (e->chan) caPut(*e, cr);
+                }
+            }
         }
 
         // legacy：静态 PV 连接建立后逐个写一次（成功即移出列表）
