@@ -1,0 +1,119 @@
+# Task 027 — 存盘路径/文件名/Kafka 对齐厂商逻辑（客户要求，2026-12-14）
+
+## 起始 commit
+c4f0f1f
+
+## 背景
+客户要求：我方存盘的路径、文件名、文件完成通知（Kafka）必须与厂商程序（GMD/PD qtProgram）行为一致，
+现场下游（bin2hdf5 转换、Kafka 消费者、数据目录）按厂商格式写死了。
+两家厂商代码同一套逻辑（PD 版更干净，GMD 版是其演化），以下全部有代码依据。
+
+## 厂商逻辑全貌（取证）
+
+### 1. 目录：两种模式，`EXTINFO` PV 控制
+`data_storage_manager.cpp` 构造时按 `extInfo` 分支：
+- **FEL2 模式**（extInfo==0，读不到 EXTINFO 也回退到此）：
+  `{dataSavePath}/fel2/diagData/raw/{fileName}/{yyyyMMdd}/r{runId:05d}`
+- **实验站模式**（extInfo≠0）：
+  `{dataSavePath}/{beamline}/{proposalId}/raw/diagData/r{runId:05d}`
+  beamline 按 runMode 映射：`0=amo_col 1=amo_mbs 2=ses_tap 3=ses_pem 4=sss`
+- **无 card 子目录**（两版代码里 `/card{index}` 都被注释掉）——卡号靠文件名区分
+- 目录不存在则递归创建（`mkpath`）
+
+### 2. 文件名（dat）
+`RAW-R{runId:05d}-{fileName}-fADC-Card{cardIndex}-Channel{chNo}-B{bunchId}-S{fileNo:05d}.dat`
+- 前缀模板（两家一致）：`RAW-R%1-%2-fADC-Card%3-Channel%4`，%1=runId 5 位补零、%2=fileName（如 GMD1）、%3=卡槽号、%4=通道号
+- **B = 第一帧的 bunchId，不补零**（`QString::number(bunchId)`，14 位是因为值就是 14 位）
+- **S = fileNo，5 位补零**，从 0 起（S00000）；文件达到 maxSaveSizeMB（默认 500MB）轮转 +1
+- **h5 变体无 B 段**：`RAW-R{runId:05d}-{fileName}-fADC-Card{c}-Channel{ch}-S{fileNo:05d}.h5`
+
+### 3. B 字段：占位 + 停采后重命名
+- 创建时 B 写死占位 **`B0000`**（文件落盘即叫 `...-B0000-S00000.dat`，运行期间对目录可见）
+- 停采 → `BunchIdRenameWorker`（独立线程队列）：**从文件头回读第一帧**（扫 `EB 91`、
+  解析帧长、读整帧、尾 EB 92 后 6 字节 U48 = bunchId），正则 `-B\d+-` → `-B{bunchId}-` 重命名
+- 重命名成功后发 Kafka（见 §5）
+- 我方优势：firstB 在内存里就有（首批帧到达即知），不必回读文件
+
+### 4. S 号续号（跨重启）
+PD 版 `StartStorage`：启动时扫目录，正则 `^<前缀>-B[0-9]+-S([0-9]+)\.dat$` 匹配已有文件，
+`fileNo = max(已有 S) + 1`。重启不覆盖、不跳号。我方现状 `sequence` 恒从 0 起 —— 缺口。
+
+### 5. Kafka（文件完成通知）
+- 时机：dat 文件重命名完成（= 文件写完）后
+- 载荷：**最终完整路径，纯字符串**（`publish_msg(topic, newFilePath)`）
+- 配置（app_config 软件参数段）：`kafkaEnabled` / `kafkaBroker` / `kafkaRenameTopic`
+  - GMD 默认：`true` / `10.25.74.11:9094`（现场）/ `test-bin2hdf5`
+  - PD 默认：`false`（且编译开关 `FILE_COMPLETION_KAFKA` 包裹）
+- 实现：`KafkaPublisher`（librdkafka rdkafkacpp，异步队列 1 万条、linger 5ms、可选本地备份目录
+  `kafka_backup`、`stop(drain)` 排空退出）。vendor 树自带 `3rd_library/rdkafka/`（.so/.a/头文件）
+
+### 6. 参数来源（存盘启动时一次性抓取）
+- `dataSavePath`：config（GMD 默认 `/shine_online4`，PD 默认 `./SHINE_Data/Exp/FEL2/ProposalID/raw/diagData/0`）
+- `fileName`：config（GMD 站现场配 `GMD1`；代码默认 `"GMD"`）
+- `extInfo`：EPICS PV **`{装置前缀}EXTINFO`**（long，0=FEL2，非 0=实验站）
+- `runMode`：EPICS PV **`BE-FEL2-DAA:RUNMODE`**（字符串 `AMO_COL/AMO_MBS/SES_TAP/SES_PEM/SSS`）
+- `runId` / `proposalId`：EPICS PV **`BE-FEL2-{MODE}:RUNID` / `:PROPOSALID`**
+  （MODE 下划线转连字符：`BE-FEL2-SES-TAP:RUNID`；runId 校验 1..99999，proposalId>0 → `p%06d`）
+- **FEL 模式 runId = config 值 + 1 并回写 config 持久化**（每次 start 自增）；实验站 runId = PV 一次性
+- **任一 PV 读失败（3s 超时）→ 回退 FEL2 本地模式**（log warning，不阻塞存盘）
+
+### 取证文件
+- GMD：`/home/zkcx/program_GMD/epics_gmd-hamps_ioc/epics_local/linux_package_v1.1.0.6/Demo/qtProgram/`
+  - `WindowManager/data_storage_manager.cpp`（:26-86 目录、:498-505 文件名、:389/697/817/1030 fileNo++）
+  - `WindowManager/bunchid_rename_worker.cpp`（:82-172 回读首帧重命名 + Kafka）
+  - `WindowManager/epics_pv_monitor.cpp`（:1265-1328 FetchExternalRunParams）
+  - `WindowManager/MainWindow.cpp`（:327-351 启动时参数拼装、FEL runId+1 持久化）
+  - `config_management/test_params_config.h`（:24-43 参数默认值，含 Kafka）
+  - `ExternalModule/KafkaPublisher/KafkaPublisher.h` + `3rd_library/rdkafka/`（可移植实现与库）
+- PD：`/home/zkcx/Program_PD/epics_local_software/epics_local_software/qtProgram/`
+  - `WindowManager/data_storage_manager.cpp`（:24-38 目录、:324-338 前缀/模式、:345-382 续号+启动、:436-450 B0000/O_EXCL/O_DIRECT/777）
+  - `WindowManager/epics_pv_monitor.cpp`（:1097-1162 FetchExternalRunParams，caget 子进程实现）
+
+## 现状差距（我方 module_storage vs 厂商）
+| 项 | 我方现状 | 厂商 |
+|:--|:--|:--|
+| 目录（FEL） | `{savePath}/{felName}/{systemName}/{deviceName}/{date}/{runSerial}/card{slot}` | `{dataSavePath}/fel2/diagData/raw/{fileName}/{date}/r{runId:05d}` |
+| 目录（实验站） | ✗ 无 | `{dataSavePath}/{beamline}/{proposalId}/raw/diagData/r{runId:05d}` |
+| card 子目录 | `/card{slot}` | ✗（卡号进文件名） |
+| 文件名 2 段 | `{systemName}-{deviceName}`（如 HSS-PD） | `{fileName}`（如 GMD1） |
+| Card/Channel | `-Channel{physCh}` | `-Card{cardIndex}-Channel{chNo}` |
+| B 字段 | `-B{firstB:014d}-B{lastB:014d}`（双 B、补零） | `-B{firstBunchId}`（单 B、不补零） |
+| S 字段 | `-S{seq:05d}` ✓ | `-S{fileNo:05d}` ✓（一致） |
+| 落盘过程名 | `.tmp`（对目录不可见） | `B0000` 占位（可见），停采重命名 |
+| S 续号 | ✗（seq 恒 0 起） | 扫目录 max(S)+1 |
+| Kafka | ✗ | 文件完成发最终路径 |
+| 参数来源 | config only | config + PV（EXTINFO/RUNMODE/RUNID/PROPOSALID，start 时一次性） |
+| runId | expNo + runSerial 两个参数 | 单一 runId（FEL 自增持久化 / 实验站 PV） |
+| 权限 / O_DIRECT | 0755 / fopen | 777 / O_DIRECT（PD 版） |
+
+## 设计（增量切分，逐条小改）
+1. **027.1 命名对齐（FEL 模式）**——module_storage 路径/文件名改厂商格式：
+   - 目录 `{dataSavePath}/fel2/diagData/raw/{fileName}/{date}/r{runId:05d}`，去掉 card 子目录
+   - 文件名 `RAW-R{runId:05d}-{fileName}-fADC-Card{slot}-Channel{ch}-B{b}-S{seq:05d}.dat`，单 B 不补零
+   - 落盘过程名用 `B0000` 占位（弃用 .tmp）；首批帧拿到 firstB 即重命名（比厂商回读文件更及时）
+   - 启动扫目录续 S 号（max+1）
+   - config：`dataSavePath`/`fileName`/`runId` 三参数（吸收 felName/systemName/deviceName/expNo/runSerial 语义，旧键兼容读一期）
+   - 验收：sim 栈 start/stop/轮转/重启，肉眼对文件名
+2. **027.2 实验站模式（PV 参数）**——桥在 STARTACQ=1 时一次性读：
+   `EXTINFO` → 非 0 才继续 `BE-FEL2-DAA:RUNMODE` → `BE-FEL2-{MODE}:RUNID`/`:PROPOSALID`；
+   解析结果随 START IPC 下发 module_storage；读失败/超时回退 FEL 模式（log warning）
+   - FEL 模式 runId 自增+1 持久化（回写 runtime config）
+3. **027.3 Kafka**——移植厂商 `KafkaPublisher` + 自带 librdkafka（vendor 树 3rd_library）：
+   - config 加 `kafkaEnabled`/`kafkaBroker`/`kafkaRenameTopic`（我方默认 false，现场部署开启）
+   - 文件完成（重命名后）发最终完整路径（纯字符串）
+   - 验收：本地/现场 topic 消费核对
+4. 验收记录 + 文档（module_storage.md 更新命名规则）
+
+## 待用户确认
+1. **PV 谁读**：桥（推荐——STARTACQ 时一次性 ca_get，后端不碰 CA）/ 后端 caget 子进程（vendor PD 原样）/ 纯 config（实验站模式不可用）
+2. **kafkaEnabled 默认**：false（我方默认，现场开）还是 true（同 GMD 现场）
+3. **777 权限 + O_DIRECT**：跟厂商一致，还是维持现状（0755/fopen）
+4. **h5 变体**：本期不做？（现场 demo 全是 .dat）
+5. **FEL runId 自增持久化**：跟厂商（每次 start 自增、回写 config）？
+6. **旧配置键**（felName/systemName/deviceName/expNo/runSerial）：保留兼容读一期后废弃，还是直接换
+
+## TODO
+- [ ] 027.1 命名对齐（FEL 模式）
+- [ ] 027.2 实验站模式（PV 参数）
+- [ ] 027.3 Kafka 移植 + 配置
+- [ ] sim 栈验收 + 文档更新
