@@ -23,6 +23,8 @@ public:
         std::vector<double> sum_l;
         std::vector<double> sum_h;
         std::vector<double> vpp;
+        std::vector<double> integration;      // GMD 特征，PD 布局恒 0（轮空）
+        std::vector<double> abs_integration;  // GMD 特征，PD 布局恒 0（轮空）
         std::vector<double> x;
         std::vector<double> y;
         std::vector<double> i;
@@ -71,6 +73,7 @@ private:
 
     void doConsumeOnce();
     void extractFrame(const uint8_t* frame, size_t flen, int ch);
+    void reportFormatMismatch(int ch, FrameFormat got);
 
     int detectBunchIdStep(const uint8_t* batchBuf, size_t flen, size_t nFrames) const;
 
@@ -98,6 +101,11 @@ private:
     size_t frameSize_ = 0;
     std::string storageTarget_ = "Storage";
 
+    // 期望帧格式（app_config.frame_format 下发）：选中帧布局 ≠ 期望 → ERROR + 丢帧（接错卡报警）。
+    // 不在逐帧热路径检查（只查每批供 PV 的选中帧），不影响吞吐。
+    FrameFormat expectFormat_ = FrameFormat::pd;
+    std::array<uint64_t, MAX_CH> formatErr_{};
+
     std::array<std::atomic<int64_t>, MAX_CH> lastTrigId_{};
     std::array<std::atomic<int64_t>, MAX_CH> lastBunchId_{};
     std::array<std::atomic<double>, MAX_CH> lastMin_{};
@@ -105,6 +113,8 @@ private:
     std::array<std::atomic<double>, MAX_CH> lastSumL_{};
     std::array<std::atomic<double>, MAX_CH> lastSumH_{};
     std::array<std::atomic<double>, MAX_CH> lastVpp_{};
+    std::array<std::atomic<double>, MAX_CH> lastIntegration_{};
+    std::array<std::atomic<double>, MAX_CH> lastAbsIntegration_{};
     std::array<std::atomic<double>, MAX_CH> lastX_{};
     std::array<std::atomic<double>, MAX_CH> lastY_{};
     std::array<std::atomic<double>, MAX_CH> lastI_{};

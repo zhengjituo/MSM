@@ -67,6 +67,8 @@ ModuleProcess::ModuleProcess(const std::string& name,
         batchData_[i].sum_l.reserve(batchSize_);
         batchData_[i].sum_h.reserve(batchSize_);
         batchData_[i].vpp.reserve(batchSize_);
+        batchData_[i].integration.reserve(batchSize_);
+        batchData_[i].abs_integration.reserve(batchSize_);
         batchData_[i].x.reserve(batchSize_);
         batchData_[i].y.reserve(batchSize_);
         batchData_[i].i.reserve(batchSize_);
@@ -179,10 +181,15 @@ void ModuleProcess::onConfigure(const msm::Json& data) {
         storageTarget_ = data.get("StorageTarget");
     if (data.contains("BunchIdStep"))
         bunchIdStep_ = static_cast<int>(data.getInt("BunchIdStep"));
+    if (data.contains("FrameFormat")) {
+        std::string fmt = data.get("FrameFormat");
+        expectFormat_ = (fmt == "gmd") ? FrameFormat::gmd : FrameFormat::pd;
+    }
     std::cout << "[" << name_ << "] Configured: BatchSize=" << batchSize_
               << " FrameSize=" << frameSize_
               << " StorageTarget=" << storageTarget_
-              << " BunchIdStep=" << bunchIdStep_ << "\n";
+              << " BunchIdStep=" << bunchIdStep_
+              << " FrameFormat=" << frameFormatName(expectFormat_) << "\n";
 }
 
 void ModuleProcess::onStart() {
@@ -195,6 +202,8 @@ void ModuleProcess::onStart() {
         lastTrigId_[i].store(0);
         lastBunchId_[i].store(0);
         lastSumH_[i].store(0.0);
+        lastIntegration_[i].store(0.0);
+        lastAbsIntegration_[i].store(0.0);
         lastX_[i].store(0.0);
         lastY_[i].store(0.0);
         lastI_[i].store(0.0);
@@ -264,6 +273,8 @@ void ModuleProcess::onStatus(msm::Message& response) {
                 response.data.set(p + "sum_l", fmtDouble(batchData_[i].sum_l[0]));
                 response.data.set(p + "sum_h", fmtDouble(batchData_[i].sum_h[0]));
                 response.data.set(p + "vpp", fmtDouble(batchData_[i].vpp[0]));
+                response.data.set(p + "integration", fmtDouble(batchData_[i].integration[0]));
+                response.data.set(p + "abs_integration", fmtDouble(batchData_[i].abs_integration[0]));
                 response.data.set(p + "x", fmtDouble(batchData_[i].x[0]));
                 response.data.set(p + "y", fmtDouble(batchData_[i].y[0]));
                 response.data.set(p + "i", fmtDouble(batchData_[i].i[0]));
@@ -293,6 +304,9 @@ void ModuleProcess::registerVars() {
         declareVar("ch" + idx + "_sum_l", lastSumL_[i]);
         declareVar("ch" + idx + "_sum_h", lastSumH_[i]);
         declareVar("ch" + idx + "_vpp", lastVpp_[i]);
+        // 并集声明（task 026）：两种格式的特征全集，本布局未提供的恒 0（轮空）
+        declareVar("ch" + idx + "_integration", lastIntegration_[i]);
+        declareVar("ch" + idx + "_abs_integration", lastAbsIntegration_[i]);
         if (i == 0) {
             declareVar("x_pos", lastX_[i]);
             declareVar("y_pos", lastY_[i]);
@@ -311,6 +325,12 @@ void ModuleProcess::extractFrame(const uint8_t* frame, size_t flen, int ch) {
     FrameTrailer tlr;
     if (!parseTrailer(trailerData, TRAILER_SIZE, tlr)) return;
 
+    // 期望格式核对（接错卡报警）：本帧布局 ≠ 配置期望 → ERROR + 丢帧（停特征喂送）
+    if (tlr.layout != expectFormat_) {
+        reportFormatMismatch(ch, tlr.layout);
+        return;
+    }
+
     CalibratedFrame cal = calibrate(hdr, tlr);
 
     batchData_[ch].trig_id[0] = hdr.trig_id;
@@ -320,6 +340,8 @@ void ModuleProcess::extractFrame(const uint8_t* frame, size_t flen, int ch) {
     batchData_[ch].sum_l[0] = cal.sum_l;
     batchData_[ch].sum_h[0] = cal.sum_h;
     batchData_[ch].vpp[0] = cal.vpp;
+    batchData_[ch].integration[0] = cal.integration;
+    batchData_[ch].abs_integration[0] = cal.abs_integration;
     batchData_[ch].x[0] = cal.x;
     batchData_[ch].y[0] = cal.y;
     batchData_[ch].i[0] = cal.i;
@@ -337,6 +359,8 @@ void ModuleProcess::extractFrame(const uint8_t* frame, size_t flen, int ch) {
     lastSumL_[ch].store(cal.sum_l);
     lastSumH_[ch].store(cal.sum_h);
     lastVpp_[ch].store(cal.vpp);
+    lastIntegration_[ch].store(cal.integration);
+    lastAbsIntegration_[ch].store(cal.abs_integration);
     if (ch == 0) {
         lastX_[0].store(cal.x);
         lastY_[0].store(cal.y);
@@ -356,6 +380,18 @@ void ModuleProcess::extractFrame(const uint8_t* frame, size_t flen, int ch) {
             lastWaveRange_[ch] = batchData_[ch].wave_range;
             hasWave_[ch] = true;
         }
+    }
+}
+
+void ModuleProcess::reportFormatMismatch(int ch, FrameFormat got) {
+    formatErr_[ch]++;
+    uint64_t n = formatErr_[ch];
+    if (n == 1 || n % 1000 == 0) {
+        std::cerr << "[" << name_ << "] ch" << (ch + 1)
+                  << " frame format mismatch: expected "
+                  << frameFormatName(expectFormat_) << " got "
+                  << frameFormatName(got)
+                  << " (total " << n << ", frame dropped)" << "\n";
     }
 }
 
@@ -630,7 +666,9 @@ void ModuleProcess::doConsumeOnce() {
         printRow("max",      &BatchFrameData::max_val);
         printRow("sum_l",    &BatchFrameData::sum_l);
         printRow("sum_h",    &BatchFrameData::sum_h);
-        printRow("vpp",      &BatchFrameData::vpp);
+        printRow("vpp",         &BatchFrameData::vpp);
+        printRow("integration", &BatchFrameData::integration);
+        printRow("abs_integ",   &BatchFrameData::abs_integration);
         printRow("x",        &BatchFrameData::x);
         printRow("y",        &BatchFrameData::y);
         printRow("i",        &BatchFrameData::i);
