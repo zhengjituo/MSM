@@ -195,6 +195,7 @@ static std::map<std::string, size_t> g_ctrlInIdx;          // pv 名 → 下标
 static std::map<std::string, PvEntry*> g_ctrlOut;          // "resp" 等 → 输出项
 static std::mutex g_ctrlMux;
 static std::deque<std::pair<std::string, std::string>> g_ctrlQueue;  // (pv, 值)
+static std::string g_extInfoPv;   // task 027.2: ${P}EXTINFO（main 里展开）
 
 // ─── 值解析 ─────────────────────────────────────────────────
 
@@ -381,6 +382,80 @@ static bool caPut(PvEntry& e, const std::string& value) {
     return ret == ECA_NORMAL;
 }
 
+// ─── task 027.2：外部 run 参数一次性读取（同厂商 FetchExternalRunParams）───
+// 厂商用 caget 子进程（-t 3）；这里直接用 libca：临时开 channel、等连接、
+// 读一次、关 channel。PV 不存在时等满 3s 超时（同厂商 3s 预算）。
+static bool caGetOnce(const std::string& pv, void* buf, int dbrType) {
+    chid chan = nullptr;
+    if (ca_create_channel(pv.c_str(), nullptr, nullptr,
+                          CA_PRIORITY_OPI, &chan) != ECA_NORMAL || !chan)
+        return false;
+    bool ok = false;
+    for (int i = 0; i < 300 && ca_state(chan) != cs_conn; i++)
+        ca_pend_event(0.01);
+    if (ca_state(chan) == cs_conn) {
+        int st = ca_array_get(dbrType, 1u, chan, buf);
+        if (st == ECA_NORMAL) st = ca_pend_io(3);
+        ok = (st == ECA_NORMAL);
+    }
+    ca_clear_channel(chan);
+    return ok;
+}
+
+// STARTACQ=1 时调用。返回 true = 实验站模式，outSetCmd 为要发给后端的
+// SETSTORAGERUN 命令；false = FEL 模式（EXTINFO 读不到/为 0，同厂商回退）。
+// 各 PV 读失败时用厂商默认值（runMode=0 / runId=1 / p000001），与 caget
+// 失败路径一致。
+static bool fetchExtRunParams(std::string& outSetCmd) {
+    dbr_long_t v = 0;
+    long extInfo = 0;
+    if (!g_extInfoPv.empty() && caGetOnce(g_extInfoPv, &v, DBR_LONG))
+        extInfo = (long)v;
+    if (extInfo == 0) return false;   // FEL2（或 EXTINFO 不可读 → 本地存储）
+
+    // RUNMODE：AMO_COL/AMO_MBS/SES_TAP/SES_PEM/SSS → 0..4
+    int runMode = 0;   // 厂商默认 AMO_COL
+    dbr_string_t sbuf = {0};
+    if (caGetOnce("BE-FEL2-DAA:RUNMODE", sbuf, DBR_STRING)) {
+        std::string m((const char*)sbuf);
+        while (!m.empty() && (m.back() == ' ' || m.back() == '\r' || m.back() == '\n'))
+            m.pop_back();
+        if (m == "AMO_COL")      runMode = 0;
+        else if (m == "AMO_MBS") runMode = 1;
+        else if (m == "SES_TAP") runMode = 2;
+        else if (m == "SES_PEM") runMode = 3;
+        else if (m == "SSS")     runMode = 4;
+        else
+            std::cout << "[epics] RUNMODE 未识别: '" << m << "' → 按默认 AMO_COL\n";
+    } else
+        std::cout << "[epics] BE-FEL2-DAA:RUNMODE 读不到 → 按默认 AMO_COL\n";
+
+    static const char* beams[] = {"AMO-COL", "AMO-MBS", "SES-TAP", "SES-PEM", "SSS"};
+    const char* be = beams[runMode];
+
+    // RUNID：合法 1..99999，否则厂商默认 1
+    long runId = 0;
+    if (caGetOnce(std::string("BE-FEL2-") + be + ":RUNID", &v, DBR_LONG))
+        runId = (long)v;
+    if (runId < 1 || runId > 99999) {
+        if (runId) std::cout << "[epics] RUNID=" << runId << " 越界 → 按默认 1\n";
+        runId = 1;
+    }
+    // PROPOSALID：>0，否则厂商默认 1（p000001）
+    long propId = 0;
+    if (caGetOnce(std::string("BE-FEL2-") + be + ":PROPOSALID", &v, DBR_LONG))
+        propId = (long)v;
+    if (propId < 1) propId = 1;
+
+    char pbuf[16];
+    snprintf(pbuf, sizeof(pbuf), "p%06ld", propId);
+    outSetCmd = "SETSTORAGERUN extInfo=" + std::to_string(extInfo) +
+        " runMode=" + std::to_string(runMode) +
+        " runId=" + std::to_string(runId) +
+        " proposalId=" + pbuf;
+    return true;
+}
+
 // ─── 控制通道：订阅 / 分发 ──────────────────────────────────
 
 static void ctrlEventCb(struct event_handler_args args) {
@@ -467,8 +542,16 @@ static int ctrlDrain(IPCClient& ipc) {
             cmd = "MSG SetVar >> var=frame_index,value=" + std::to_string(idx) + " -@ Process";
         } else if (in.kind == CK_STARTACQ) {
             // legacy：写 "1"=启动 / "0"=停止（DOUBLE record，初值事件已被跳过）
-            if (val == "1") cmd = "START";
-            else if (val == "0") cmd = "STOP";
+            if (val == "1") {
+                // task 027.2：START 前一次性取外部 run 参数（同厂商）；
+                // EXTINFO≠0 才发 SETSTORAGERUN，后端据此走实验站命名
+                std::string setCmd;
+                if (fetchExtRunParams(setCmd)) {
+                    std::cout << "[epics] " << setCmd << "\n";
+                    ipc.send(setCmd);
+                }
+                cmd = "START";
+            } else if (val == "0") cmd = "STOP";
             else continue;
             // 不复位：record 值表达客户端的显式状态
         } else if (in.kind == CK_HANDSHAKE) {
@@ -1010,6 +1093,9 @@ int main(int argc, char** argv) {
         g_ctrlInIdx[e.pv] = g_ctrlIns.size();
         g_ctrlIns.push_back(in);
     }
+    // task 027.2：EXTINFO（外部 run 参数开关，STARTACQ 时一次性读取；
+    // 现场来自外部 IOC，sim 由 msm_ext_run.db 代管）
+    g_extInfoPv = expandPrefix("${P}EXTINFO", env);
     // HANDSHAKE：桥 @1Hz 复位 1；客户端写 0 记时间戳（存活检测）
     {
         PvEntry e;

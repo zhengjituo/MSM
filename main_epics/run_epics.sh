@@ -68,8 +68,12 @@ else
     kill_stale softIoc /tmp/msm_ioc.pid
 
     # ── 1. 外部 IOC ──
+    # msm_ext_run.db（task 027.2）：代管外部 run 参数 PV，存在才加载
+    # 注意：softIoc 的 -d 一次只吃一个文件，多个要重复 -d
+    DB_ARGS=(-d "$HERE/msm_pvs.db")
+    [ -f "$HERE/msm_ext_run.db" ] && DB_ARGS+=(-d "$HERE/msm_ext_run.db")
     "$EPICS_BASE/bin/linux-x86_64/softIoc" -S \
-        -m "P=$P,I=$I" -d "$HERE/msm_pvs.db" < /dev/zero > /tmp/msm_ioc.log 2>&1 &
+        -m "P=$P,I=$I" "${DB_ARGS[@]}" < /dev/zero > /tmp/msm_ioc.log 2>&1 &
     IOC_PID=$!
     echo "$IOC_PID" > /tmp/msm_ioc.pid
     echo "[run_epics] IOC pid=$IOC_PID  log=/tmp/msm_ioc.log"

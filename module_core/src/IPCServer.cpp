@@ -240,6 +240,15 @@ std::string IPCServer::process(const std::string& line)
             MessageBus::instance().send(quitMsg);
             return "{\"OK\":\"quitting\"}";
         }
+        // SETSTORAGERUN — 外部 run 参数（task 027.2，实验站模式）：
+        // 桥读 PV 后随 START 前下发，语法 SETSTORAGERUN extInfo=1 runMode=2 runId=42 proposalId=p000042
+        if (upperLine.rfind("SETSTORAGERUN", 0) == 0) {
+            Message m("SetStorageRun");
+            m.setTarget("Controller");
+            m.data.set("args", line.substr(std::string("SETSTORAGERUN").size()));
+            MessageBus::instance().send(m);
+            return "{\"OK\":\"setstagerun sent\"}";
+        }
         if (upperLine == "START") {
             Message s("Start"); s.setTarget("Controller"); MessageBus::instance().send(s);
             return "{\"OK\":\"start sent\"}";

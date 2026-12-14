@@ -10,12 +10,19 @@
 - `Status`
 
 ## 输出
-- 磁盘文件（厂商格式，task 027）：
-  `{dataSavePath}/fel2/diagData/raw/{fileName}/{YYYYMMDD}/r{runId:05d}/RAW-R{runId:05d}-{fileName}-fADC-Card{槽号}-Channel{通道}-B{首帧bunchId}-S{seq:05d}.dat`
+- 磁盘文件（厂商格式，task 027）。目录随 **EXTINFO** 分两种模式，文件名规则相同：
+  - **FEL2**（EXTINFO=0，缺省）：
+    `{dataSavePath}/fel2/diagData/raw/{fileName}/{YYYYMMDD}/r{runId:05d}`
+  - **实验站**（EXTINFO≠0）：
+    `{dataSavePath}/{beamline}/{proposalId}/raw/diagData/r{runId:05d}`
+    （`beamline` 由 RUNMODE 映射 amo_col/amo_mbs/ses_tap/ses_pem/sss，无日期目录）
+  - 文件名：`RAW-R{runId:05d}-{fileName}-fADC-Card{槽号}-Channel{通道}-B{首帧bunchId}-S{seq:05d}.dat`
+- 模式参数（extInfo/runMode/proposalId/runId）由 **EPICS 桥**在 STARTACQ=1 时一次性读
+  外部 PV 后经 `SETSTORAGERUN` 下发，随下次 Start 生效（同厂商；后端不碰 CA）。
+  实验站 runId 取 PV 值、不自增不持久化；FEL runId 每次 start 自增 +1 并回写 config
 - 落盘过程名 B 段为 `B0000` 占位（残留 = 未安全关闭）；文件完成（轮转/停采）时
   重命名为 `B{首帧bunchId}`（不补零），firstB 内存已有、无需回读文件
 - S 号跨重启续号（启动扫目录 max(S)+1）；目录 777 / 文件 666（同厂商，异用户可读）
-- runId 每次 start 自增 +1 并回写 config（FEL 模式，同厂商）
 - 完整规则与厂商取证见 `tasks/027_storage_naming_kafka.md`
 
 ## 保存开关与 Process 联动

@@ -126,10 +126,11 @@ PD 版 `StartStorage`：启动时扫目录，正则 `^<前缀>-B[0-9]+-S([0-9]+)
 
 ## TODO
 - [x] 027.1 命名对齐（FEL 模式）：config 新键 + module_storage 路径/文件名/B0000/S 续号/777 + runId 自增持久化 + 文档
-- [ ] 027.2 实验站模式：桥 STARTACQ 时 ca_get 外部 PV + START 下发
+- [x] 027.2 实验站模式：桥 STARTACQ=1 一次性读 EXTINFO→RUNMODE→RUNID/PROPOSALID（libca 临时 channel，3s 预算同厂商 caget），EXTINFO≠0 才发 `SETSTORAGERUN` IPC；后端 Controller 收下、下次 Start 一次性消费（extMode 只由 extInfo 决定，同厂商）；Storage 双模式目录分支（实验站无日期目录）；sim 代管外部 PV（msm_ext_run.db，默认 EXTINFO=0）
 - [ ] 027.3 Kafka：移植 KafkaPublisher + librdkafka + 配置 + 完成点触发
 - [ ] 027.4 O_DIRECT：directWrite 开关 + 对齐写（本地 SSD 站）
 - [x] 027.1 sim 栈验收（见下）
+- [x] 027.2 sim 栈验收（见下）
 
 ## 验收记录（027.1，2026-12-14，sim 栈双卡 8ch）
 - 目录：`/mnt/localssd/fel2/diagData/raw/PD/20261214/r00148`（厂商 FEL2 格式 ✓）
@@ -145,3 +146,22 @@ PD 版 `StartStorage`：启动时扫目录，正则 `^<前缀>-B[0-9]+-S([0-9]+)
   1. flush 写路径漏设 firstB → flush 期间轮转出的文件被命名为 B0（补两处 parseBunchID）
   2. 完成判据 `framesConsumed`（会话累计值）误判 0 字节新文件 → 改 `bytesWritten`（每文件量）
 - 测试数据（r00147 73G + r00148 53G）已清
+
+## 验收记录（027.2，2026-12-14，sim 栈双卡 8ch）
+- 链路：桥在 STARTACQ=1 时 libca 临时 channel 读 `${P}EXTINFO`（DBR_LONG）→ 非 0 才读
+  `BE-FEL2-DAA:RUNMODE`（DBR_STRING）+ `BE-FEL2-{MODE}:RUNID`/`:PROPOSALID`（DBR_LONG），
+  拼 `SETSTORAGERUN extInfo=1 runMode=2 runId=42 proposalId=p000042` 发 IPC，随后发 START；
+  后端 Controller 收下存 `g_runParams`，下次 Start 一次性消费。
+- 实验站目录：`/mnt/localssd/ses_tap/p000042/raw/diagData/r00042`（`{beamline}/{proposalId}/raw/diagData/r{runId:05d}`，无日期、无 card 子目录）✓
+- 实验站 runId：取 PV 值 42，**不自增、不持久化**（pending runId 保持 155→156，不被 42 覆盖）✓
+- RUNMODE 映射：SES_TAP→2→ses_tap；BOGUS_MODE→未识别→默认 AMO_COL（runMode=0，目录 `/mnt/localssd/amo_col/...`）✓
+- PROPOSALID：42→`p000042`（6 位补零）✓
+- 回退：EXTINFO=0（含 PV 缺省/读不到）→ FEL 模式，runId 自增 151→152→…→156 ✓
+- B/S 行为与 027.1 一致：运行中 B0000，停采/轮转后 B{首帧bunchId}（B1/B4700001/B9400001/B14100001），S 跨 restart 续号（S00000→S00004）✓
+- 卡号/通道：Card3/Card5 分卡、Channel1..8 ✓
+- 修复（验收中发现）：IPCServer `SETSTORAGERUN` 分支 `line.substr(upperLine.size())`
+  应为 `line.substr(关键字长度)`，原写法把 args 切成空串（桥发对了但后端收到全 0）。
+- sim 代管：`msm_ext_run.db`（EXTINFO 默认 0，RUNMODE=SES_TAP，各 beamline RUNID/PROPOSALID=42），
+  run_epics.sh 存在才 `-d` 加载；现场这些 PV 来自外部 IOC，sim 无外部 IOC 故本地代管。
+- 注意：softIoc `-d` 一次只吃一个文件，多 db 要重复 `-d`；msm_ext_run.db 的 DESC 不能带 `)` 且 <40 字符（db 解析器限制）。
+- 测试数据（fel2 r00152-156 + ses_tap/amo_col p000042）已清

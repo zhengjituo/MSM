@@ -64,6 +64,11 @@ private:
     size_t batchSize_ = 10000;
     size_t frameSize_ = 0;
     std::vector<int> cardSlots_;   // 每通道卡槽号（文件名 CardN 段，与 ring 同序）
+    // 实验站模式（task 027.2）：EXTINFO≠0 时按 PV 参数走另一套目录，
+    // 由桥在 STARTACQ 时一次性读取下发（同厂商）；FEL 模式全为缺省值
+    int extInfo_ = 0;
+    int runMode_ = 0;
+    std::string proposalId_;
 
     // Per-channel state
     struct ChFile {
