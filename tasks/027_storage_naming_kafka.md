@@ -125,8 +125,23 @@ PD 版 `StartStorage`：启动时扫目录，正则 `^<前缀>-B[0-9]+-S([0-9]+)
    新键 dataSavePath（已有）/fileName/runId；WebUI 配置编辑器与文档同步清
 
 ## TODO
-- [ ] 027.1 命名对齐（FEL 模式）：config 新键 + module_storage 路径/文件名/B0000/S 续号/777 + WebUI 编辑器 + 文档
+- [x] 027.1 命名对齐（FEL 模式）：config 新键 + module_storage 路径/文件名/B0000/S 续号/777 + runId 自增持久化 + 文档
 - [ ] 027.2 实验站模式：桥 STARTACQ 时 ca_get 外部 PV + START 下发
 - [ ] 027.3 Kafka：移植 KafkaPublisher + librdkafka + 配置 + 完成点触发
 - [ ] 027.4 O_DIRECT：directWrite 开关 + 对齐写（本地 SSD 站）
-- [ ] sim 栈验收 + 文档更新
+- [x] 027.1 sim 栈验收（见下）
+
+## 验收记录（027.1，2026-12-14，sim 栈双卡 8ch）
+- 目录：`/mnt/localssd/fel2/diagData/raw/PD/20261214/r00148`（厂商 FEL2 格式 ✓）
+- 文件名：`RAW-R00148-PD-fADC-Card3-Channel1-B1-S00000.dat`——卡号分卡正确
+  （Card#1 slot=3 → Card3，Card#2 slot=5 → Card5，每通道 4ch）✓
+- B 段：B1/B4700001/B9400001…= 各文件首帧 bunchId，不补零 ✓
+- B0000 占位：运行中可见，停采后残留 0 ✓
+- S 续号：跨 restart 从已有文件 max(S)+1 续（实测 S00003→…→S00017 连续）✓
+- 轮转：maxSaveSizeMB=512 触发，轮转后新文件继续写、旧文件完成名 ✓
+- 权限：目录 777 / 文件 666 ✓
+- runId 自增：start 前 147 → start 后 148，回写 pending config（下次 start 从 148 继续）✓
+- 修复（验收中发现）：
+  1. flush 写路径漏设 firstB → flush 期间轮转出的文件被命名为 B0（补两处 parseBunchID）
+  2. 完成判据 `framesConsumed`（会话累计值）误判 0 字节新文件 → 改 `bytesWritten`（每文件量）
+- 测试数据（r00147 73G + r00148 53G）已清

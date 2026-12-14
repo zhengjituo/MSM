@@ -116,15 +116,6 @@ bool ConfigImpl::loadFromJsonString(const std::string& json) {
         pv_info_freq_hz = findInt(app, "pvInfoUpdateFreHz", 2);
         run_id = findInt(app, "runId", 234);
         start_storage = findValue(app, "startStorage") == "true";
-        fel_name = findValue(app, "felName");
-        if (fel_name.empty()) fel_name = "fel1";
-        system_name = findValue(app, "systemName");
-        if (system_name.empty()) system_name = "HSS";
-        device_name = findValue(app, "deviceName");
-        if (device_name.empty()) device_name = "PD";
-        exp_no = findInt(app, "expNo", 1);
-        run_serial = findValue(app, "runSerial");
-        if (run_serial.empty()) run_serial = "r00001";
         frame_size = (size_t)findInt(app, "frameSize", 1152);
         trig_delay_time_fix = findInt(app, "trigDelayTimeFix", 1600);
         ring_size_mb = (size_t)findInt(app, "RingSizeMB", 256);
@@ -347,11 +338,6 @@ bool ConfigImpl::saveToJson(const std::string& path) const {
     f << "        \"pvInfoUpdateFreHz\": " << pv_info_freq_hz << ",\n";
     f << "        \"runId\": " << run_id << ",\n";
     f << "        \"startStorage\": " << (start_storage ? "true" : "false") << ",\n";
-    f << "        \"felName\": \"" << fel_name << "\",\n";
-    f << "        \"systemName\": \"" << system_name << "\",\n";
-    f << "        \"deviceName\": \"" << device_name << "\",\n";
-    f << "        \"expNo\": " << exp_no << ",\n";
-    f << "        \"runSerial\": \"" << run_serial << "\",\n";
     f << "        \"frameSize\": " << frame_size << ",\n";
     f << "        \"trigDelayTimeFix\": " << trig_delay_time_fix << ",\n";
     f << "        \"RingSizeMB\": " << ring_size_mb << ",\n";
@@ -368,11 +354,8 @@ std::map<std::string, std::string> ConfigImpl::toKeyValues() const {
 
     kv["ChassisNo"] = std::to_string(chassis_no);
     kv["CardCount"] = std::to_string(cards.size());
-    kv["FelName"] = fel_name;
-    kv["SystemName"] = system_name;
-    kv["DeviceName"] = device_name;
-    kv["ExpNo"] = std::to_string(exp_no);
-    kv["RunSerial"] = run_serial;
+    kv["FileName"] = file_name;
+    kv["RunId"] = std::to_string(run_id);
     kv["Slot"] = std::to_string(slot);
     kv["FrameSize"] = std::to_string(frame_size);
     kv["TrigDelayTimeFix"] = std::to_string(trig_delay_time_fix);

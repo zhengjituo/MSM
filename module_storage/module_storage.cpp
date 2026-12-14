@@ -2,8 +2,10 @@
 #include "MessageBus.h"
 #include <iostream>
 #include <fstream>
+#include <sstream>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <dirent.h>
 #include <cstring>
 #include <cerrno>
 #include <ctime>
@@ -68,16 +70,21 @@ void ModuleStorage::handleState(const msm::Message& msg) {
 
 void ModuleStorage::onConfigure(const msm::Json& data) {
     if (data.contains("SavePath"))       savePath_ = data.get("SavePath");
-    if (data.contains("FelName"))        felName_ = data.get("FelName");
-    if (data.contains("SystemName"))     systemName_ = data.get("SystemName");
-    if (data.contains("DeviceName"))     deviceName_ = data.get("DeviceName");
+    if (data.contains("FileName"))       fileName_ = data.get("FileName");
     if (data.contains("FileType"))       fileType_ = data.get("FileType");
     if (data.contains("MaxSaveSizeMB"))  maxSaveSizeMB_ = data.getInt("MaxSaveSizeMB");
-    if (data.contains("ExpNo"))          expNo_ = data.getInt("ExpNo");
-    if (data.contains("RunSerial"))      runSerial_ = data.get("RunSerial");
+    if (data.contains("RunId"))          runId_ = data.getInt("RunId");
     if (data.contains("BatchSize"))      batchSize_ = data.getInt("BatchSize");
     if (data.contains("FrameSize"))      frameSize_ = data.getInt("FrameSize");
     if (data.contains("Slot"))           slot_ = data.getInt("Slot");
+    if (data.contains("CardSlots")) {
+        // 逗号分隔的每通道卡槽号（ConfigModule 下发，与 ring 同序）
+        cardSlots_.clear();
+        std::stringstream ss(data.get("CardSlots"));
+        std::string tok;
+        while (std::getline(ss, tok, ','))
+            if (!tok.empty()) cardSlots_.push_back(std::stoi(tok));
+    }
     size_t need = (size_t)nCh_ * batchSize_ * frameSize_;
     if (readBuf_.size() < need)
         readBuf_.resize(need);
@@ -125,6 +132,10 @@ void ModuleStorage::onIdle() {
                     if (!f.fp) continue;
                     size_t written = fwrite(chData, 1, batchBytes, f.fp);
                     if (written == batchBytes) {
+                        if (!f.hasFirstBunch) {
+                            f.firstBunchID = parseBunchID(chData, frameSize_);
+                            f.hasFirstBunch = true;
+                        }
                         f.bytesWritten += written;
                         f.framesConsumed.fetch_add((int64_t)batchSize_);
                         f.bytesSaved.fetch_add((int64_t)written);
@@ -153,8 +164,13 @@ void ModuleStorage::onIdle() {
                         if (written != perCh)
                             std::cerr << "[Storage] ch" << (i + 1)
                                       << " partial write error: " << strerror(errno) << "\n";
-                        else
+                        else {
+                            if (!f.hasFirstBunch && perCh >= frameSize_) {
+                                f.firstBunchID = parseBunchID(readBuf_.data() + i * perCh, frameSize_);
+                                f.hasFirstBunch = true;
+                            }
                             f.framesConsumed.fetch_add((int64_t)(perCh / frameSize_));
+                        }
                     }
                     std::cout << "[Storage] flush saved " << (avail / nCh_ / frameSize_)
                               << " frames/ch\n";
@@ -297,14 +313,18 @@ void ModuleStorage::onStart() {
         std::lock_guard<std::mutex> lock(fileMtx_);
         std::string dir = buildDirPath();
         ensureDir(dir);
+        chmod(dir.c_str(), 0777);   // 同厂商：任意用户可读（下游转换常异用户运行）
         for (int i = 0; i < nCh_ && i < MAX_CH; i++) {
             auto& f = files_[i];
+            f.sequence = resumeSequence(i);   // S 号续号（扫目录已有文件）
             std::string path = buildTempPath(i, f.sequence);
             f.fp = fopen(path.c_str(), "wb");
             if (!f.fp)
                 std::cerr << "[Storage] Failed to open " << path << ": " << strerror(errno) << "\n";
-            else
+            else {
+                fchmod(fileno(f.fp), 0666);   // 同厂商：文件权限放开
                 std::cout << "[Storage] " << path << "\n";
+            }
         }
         recording_ = true;
         std::cout << "[Storage] Started, recording\n";
@@ -349,11 +369,12 @@ void ModuleStorage::closeFiles() {
         syncAndClose(f.fp);
         f.fp = nullptr;
         int ch = i;
-        if (f.framesConsumed.load() > 0) {
+        // 判据用 bytesWritten（每文件量，轮转即清零）；framesConsumed 是会话累计值，
+        // 轮转后不清零，会把 flush 期间开的 0 字节新文件误判为有数据
+        if (f.bytesWritten > 0) {
             std::string tmpPath = buildTempPath(ch, f.sequence);
             std::string finalPath = buildFinalPath(ch, f.sequence,
-                f.hasFirstBunch ? f.firstBunchID : 0,
-                f.lastBunchID);
+                f.hasFirstBunch ? f.firstBunchID : 0);
             if (rename(tmpPath.c_str(), finalPath.c_str()) == 0)
                 std::cout << "[Storage] -> " << finalPath << "\n";
             else
@@ -377,9 +398,8 @@ void ModuleStorage::rotateFile(int ch) {
     f.fp = nullptr;
     std::string tmpPath = buildTempPath(ch, f.sequence);
     std::string finalPath = buildFinalPath(ch, f.sequence,
-        f.hasFirstBunch ? f.firstBunchID : 0,
-        f.lastBunchID);
-    if (f.framesConsumed.load() > 0) {
+        f.hasFirstBunch ? f.firstBunchID : 0);
+    if (f.bytesWritten > 0) {   // 每文件量（轮转清零），非会话累计
         if (rename(tmpPath.c_str(), finalPath.c_str()) == 0)
             std::cout << "[Storage] Rotate -> " << finalPath << "\n";
         else
@@ -396,8 +416,10 @@ void ModuleStorage::rotateFile(int ch) {
     f.fp = fopen(newPath.c_str(), "wb");
     if (!f.fp)
         std::cerr << "[Storage] Rotate open failed: " << newPath << ": " << strerror(errno) << "\n";
-    else
+    else {
+        fchmod(fileno(f.fp), 0666);
         std::cout << "[Storage] " << newPath << "\n";
+    }
 }
 
 std::string ModuleStorage::buildDirPath() const {
@@ -405,38 +427,70 @@ std::string ModuleStorage::buildDirPath() const {
     struct tm lt; localtime_r(&t, &lt);
     char dateBuf[16];
     strftime(dateBuf, sizeof(dateBuf), "%Y%m%d", &lt);
-
-    std::string path = savePath_ + "/" + felName_
-        + "/" + systemName_ + "/" + deviceName_
-        + "/" + dateBuf + "/" + runSerial_
-        + "/card" + std::to_string(slot_);
-    return path;
+    char runBuf[16];
+    snprintf(runBuf, sizeof(runBuf), "%05d", runId_);
+    // 厂商格式（task 027，FEL2 模式）：
+    // {dataSavePath}/fel2/diagData/raw/{fileName}/{YYYYMMDD}/r{runId:05d}
+    // 无 card 子目录（厂商已注释掉），卡号进文件名
+    return savePath_ + "/fel2/diagData/raw/" + fileName_
+        + "/" + dateBuf + "/r" + runBuf;
 }
 
+// 厂商文件名前缀：RAW-R{runId:05d}-{fileName}-fADC-Card{槽号}-Channel{通道}
+std::string ModuleStorage::filePrefix(int ch) const {
+    char runBuf[16];
+    snprintf(runBuf, sizeof(runBuf), "%05d", runId_);
+    int physCh = (ch < (int)physChannels_.size()) ? physChannels_[ch] : (ch + 1);
+    int cardSlot = (ch < (int)cardSlots_.size()) ? cardSlots_[ch] : slot_;
+    return std::string("RAW-R") + runBuf + "-" + fileName_
+        + "-fADC-Card" + std::to_string(cardSlot)
+        + "-Channel" + std::to_string(physCh);
+}
+
+// 落盘过程名：B0000 占位（厂商同款）；文件完成（轮转/停采）时重命名为 B{首帧bunchId}
 std::string ModuleStorage::buildTempPath(int ch, int seq) const {
-    char expBuf[16], seqBuf[16];
-    snprintf(expBuf, sizeof(expBuf), "%05d", expNo_);
+    char seqBuf[16];
     snprintf(seqBuf, sizeof(seqBuf), "%05d", seq);
-    int physCh = (ch < (int)physChannels_.size()) ? physChannels_[ch] : (ch + 1);
-    return buildDirPath() + "/RAW-R" + expBuf
-        + "-" + systemName_ + "-" + deviceName_
-        + "-Channel" + std::to_string(physCh)
-        + "-S" + seqBuf + ".tmp";
+    return buildDirPath() + "/" + filePrefix(ch)
+        + "-B0000-S" + seqBuf + "." + fileType_;
 }
 
-std::string ModuleStorage::buildFinalPath(int ch, int seq,
-                                          uint64_t firstB, uint64_t lastB) const {
-    char expBuf[16], seqBuf[16], firstBBuf[16], lastBBuf[16];
-    snprintf(expBuf, sizeof(expBuf), "%05d", expNo_);
+// 完成名：单 B = 第一帧 bunchId（不补零，与厂商 QString::number 一致）
+std::string ModuleStorage::buildFinalPath(int ch, int seq, uint64_t firstB) const {
+    char seqBuf[16];
     snprintf(seqBuf, sizeof(seqBuf), "%05d", seq);
-    snprintf(firstBBuf, sizeof(firstBBuf), "%014" PRIu64, firstB);
-    snprintf(lastBBuf, sizeof(lastBBuf), "%014" PRIu64, lastB);
-    int physCh = (ch < (int)physChannels_.size()) ? physChannels_[ch] : (ch + 1);
-    return buildDirPath() + "/RAW-R" + expBuf
-        + "-" + systemName_ + "-" + deviceName_
-        + "-Channel" + std::to_string(physCh)
-        + "-B" + firstBBuf + "-B" + lastBBuf
+    return buildDirPath() + "/" + filePrefix(ch)
+        + "-B" + std::to_string(firstB)
         + "-S" + seqBuf + "." + fileType_;
+}
+
+// S 号续号（厂商行为）：启动时扫目录，取本通道前缀下已有 S 的最大值 +1
+int ModuleStorage::resumeSequence(int ch) const {
+    std::string dir = buildDirPath();
+    DIR* d = opendir(dir.c_str());
+    if (!d) return 0;
+    std::string prefix = filePrefix(ch);
+    std::string ext = "." + fileType_;
+    int maxSeq = -1;
+    struct dirent* e;
+    while ((e = readdir(d)) != nullptr) {
+        std::string n = e->d_name;
+        if (n.rfind(prefix + "-", 0) != 0) continue;
+        if (n.compare(n.size() - ext.size(), ext.size(), ext) != 0) continue;
+        // 前缀后形态：-B<digits>-S<digits>.<ext>
+        size_t sPos = n.rfind("-S");
+        if (sPos == std::string::npos || sPos < prefix.size() + 2) continue;
+        size_t bPos = n.rfind("-B", sPos);
+        if (bPos != prefix.size()) continue;
+        std::string bStr = n.substr(bPos + 2, sPos - bPos - 2);
+        if (bStr.empty() || bStr.find_first_not_of("0123456789") != std::string::npos) continue;
+        std::string sStr = n.substr(sPos + 2, n.size() - sPos - 2 - ext.size());
+        if (sStr.empty() || sStr.find_first_not_of("0123456789") != std::string::npos) continue;
+        int seq = std::stoi(sStr);
+        if (seq > maxSeq) maxSeq = seq;
+    }
+    closedir(d);
+    return maxSeq < 0 ? 0 : maxSeq + 1;
 }
 
 void ModuleStorage::ensureDir(const std::string& path) const {

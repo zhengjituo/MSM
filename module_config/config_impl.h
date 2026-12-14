@@ -91,11 +91,6 @@ struct ConfigImpl {
     int run_id = 234;
     bool start_storage = false;
 
-    std::string fel_name = "fel1";
-    std::string system_name = "HSS";
-    std::string device_name = "PD";
-    int exp_no = 1;
-    std::string run_serial = "r00001";
     int slot = 0;
     size_t frame_size = 0;
     int trig_delay_time_fix = 450;

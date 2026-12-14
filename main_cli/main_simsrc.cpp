@@ -183,6 +183,18 @@ int main() {
             return;
         }
         const auto& cfg2 = configModule.config();
+        // task 027 决策 5：FEL 模式 runId 每次 start 自增 +1 并持久化（同厂商），
+        // Storage 收更新后的命名参数（目录 r{runId} / 文件名 R{runId}）
+        configModule.bumpRunId(g_pendingConfigPath, g_runtimeConfigPath);
+        {
+            msm::Message stCfg("Configure");
+            stCfg.setTarget("Storage");
+            stCfg.setSender("Main");
+            stCfg.data.set("SavePath", cfg2.data_save_path);
+            stCfg.data.set("FileName", cfg2.file_name);
+            stCfg.data.set("RunId", cfg2.run_id);
+            msm::MessageBus::instance().send(stCfg);
+        }
         int trigLen = 512;
         std::string waveData = "1";
         const auto* ch1 = cfg2.getChannel(1, 1);

@@ -43,9 +43,10 @@ private:
     void triggerDiskEmergency();
 
     std::string buildDirPath() const;
+    std::string filePrefix(int ch) const;
     std::string buildTempPath(int ch, int seq) const;
-    std::string buildFinalPath(int ch, int seq, uint64_t firstB,
-                               uint64_t lastB) const;
+    std::string buildFinalPath(int ch, int seq, uint64_t firstB) const;
+    int resumeSequence(int ch) const;
     void ensureDir(const std::string& path) const;
     uint64_t parseBunchID(const uint8_t* frame, size_t flen) const;
 
@@ -54,17 +55,15 @@ private:
     int nCh_ = 0;
     int slot_ = 0;
 
-    // Config
+    // Config（task 027：厂商命名参数，app_config 同键名）
     std::string savePath_ = "/mnt/localssd";
-    std::string felName_ = "fel1";
-    std::string systemName_ = "HSS";
-    std::string deviceName_ = "PD";
+    std::string fileName_ = "PD";
     std::string fileType_ = "dat";
     size_t maxSaveSizeMB_ = 1024;
-    int expNo_ = 1;
-    std::string runSerial_ = "r00001";
+    int runId_ = 1;
     size_t batchSize_ = 10000;
     size_t frameSize_ = 0;
+    std::vector<int> cardSlots_;   // 每通道卡槽号（文件名 CardN 段，与 ring 同序）
 
     // Per-channel state
     struct ChFile {

@@ -2,6 +2,7 @@
 #include "MessageBus.h"
 #include <iostream>
 #include <sstream>
+#include <sys/stat.h>
 
 ConfigModule::ConfigModule()
     : Module("ConfigModule")
@@ -86,6 +87,20 @@ void ConfigModule::onSaveToJson(const std::string& path) const {
     config_.saveToJson(path);
 }
 
+int ConfigModule::bumpRunId(const std::string& pendingPath, const std::string& runtimePath) {
+    config_.run_id += 1;
+    std::cout << "[ConfigModule] runId auto-increment -> " << config_.run_id << "\n";
+    // 启动时 pending 会覆盖 runtime，故持久化到权威来源（pending 存在则 pending）
+    std::string target = runtimePath;
+    if (!pendingPath.empty()) {
+        struct stat st;
+        if (stat(pendingPath.c_str(), &st) == 0) target = pendingPath;
+    }
+    if (!target.empty() && !config_.saveToJson(target))
+        std::cerr << "[ConfigModule] runId persist failed: " << target << "\n";
+    return config_.run_id;
+}
+
 void ConfigModule::onDistribute(bool isInit) {
     if (config_.cards.empty()) {
         std::cerr << "[ConfigModule] no config to distribute\n";
@@ -119,16 +134,21 @@ void ConfigModule::onDistribute(bool isInit) {
         storMsg.setTarget("Storage");
         storMsg.setSender("ConfigModule");
         storMsg.data.set("SavePath", config_.data_save_path);
-        storMsg.data.set("FelName", config_.fel_name);
-        storMsg.data.set("SystemName", config_.system_name);
-        storMsg.data.set("DeviceName", config_.device_name);
+        storMsg.data.set("FileName", config_.file_name);
         storMsg.data.set("FileType", config_.file_type);
         storMsg.data.set("MaxSaveSizeMB", config_.max_save_size_mb);
-        storMsg.data.set("ExpNo", config_.exp_no);
-        storMsg.data.set("RunSerial", config_.run_serial);
+        storMsg.data.set("RunId", config_.run_id);
         storMsg.data.set("BatchSize", 10000);
         storMsg.data.set("FrameSize", (int)config_.frame_size);
         storMsg.data.set("Slot", config_.slot);
+        // 每通道卡槽号（task 027 文件名 CardN 段），逗号分隔：与 DAQ 建 ring 同序
+        // （卡序 × 通道序，仅 runEnable，module_daq.cpp:335-337 同逻辑）
+        std::string cardSlots;
+        for (const auto& card : config_.cards)
+            for (const auto& ch : card.channels)
+                if (ch.runEnable)
+                    cardSlots += (cardSlots.empty() ? "" : ",") + std::to_string(card.slot);
+        storMsg.data.set("CardSlots", cardSlots);
         msm::MessageBus::instance().send(storMsg);
     }
 
@@ -203,11 +223,8 @@ void ConfigModule::onSetParam(const std::string& pathVal) {
 
     // app_config fields
     if (path == "/data_save_path") config_.data_save_path = val;
-    else if (path == "/fel_name") config_.fel_name = val;
-    else if (path == "/system_name") config_.system_name = val;
-    else if (path == "/device_name") config_.device_name = val;
-    else if (path == "/run_serial") config_.run_serial = val;
-    else if (path == "/exp_no") config_.exp_no = std::stoi(val);
+    else if (path == "/file_name") config_.file_name = val;
+    else if (path == "/run_id") config_.run_id = std::stoi(val);
     else if (path == "/max_save_size_mb") config_.max_save_size_mb = std::stoi(val);
     else if (path == "/trig_delay_time_fix") config_.trig_delay_time_fix = std::stoi(val);
     else if (path == "/auto_acq_on_start") config_.auto_acq_on_start = (val == "1" || val == "true");
@@ -224,9 +241,8 @@ void ConfigModule::onGetParam(const std::string& path) {
     std::string val;
     if (path == "/frame_size") val = std::to_string(config_.frame_size);
     else if (path == "/data_save_path") val = config_.data_save_path;
-    else if (path == "/fel_name") val = config_.fel_name;
-    else if (path == "/system_name") val = config_.system_name;
-    else if (path == "/device_name") val = config_.device_name;
+    else if (path == "/file_name") val = config_.file_name;
+    else if (path == "/run_id") val = std::to_string(config_.run_id);
     else if (path == "/n_cards") val = std::to_string(config_.cards.size());
     else val = "unknown";
 

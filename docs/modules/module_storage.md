@@ -10,7 +10,13 @@
 - `Status`
 
 ## 输出
-- 磁盘文件：`<basePath>/PD_s1_ch<N>_<seq>.dat`
+- 磁盘文件（厂商格式，task 027）：
+  `{dataSavePath}/fel2/diagData/raw/{fileName}/{YYYYMMDD}/r{runId:05d}/RAW-R{runId:05d}-{fileName}-fADC-Card{槽号}-Channel{通道}-B{首帧bunchId}-S{seq:05d}.dat`
+- 落盘过程名 B 段为 `B0000` 占位（残留 = 未安全关闭）；文件完成（轮转/停采）时
+  重命名为 `B{首帧bunchId}`（不补零），firstB 内存已有、无需回读文件
+- S 号跨重启续号（启动扫目录 max(S)+1）；目录 777 / 文件 666（同厂商，异用户可读）
+- runId 每次 start 自增 +1 并回写 config（FEL 模式，同厂商）
+- 完整规则与厂商取证见 `tasks/027_storage_naming_kafka.md`
 
 ## 保存开关与 Process 联动
 
