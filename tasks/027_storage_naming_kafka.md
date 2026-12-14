@@ -112,16 +112,21 @@ PD 版 `StartStorage`：启动时扫目录，正则 `^<前缀>-B[0-9]+-S([0-9]+)
    - 验收：本地/现场 topic 消费核对
 4. 验收记录 + 文档（module_storage.md 更新命名规则）
 
-## 待用户确认
-1. **PV 谁读**：桥（推荐——STARTACQ 时一次性 ca_get，后端不碰 CA）/ 后端 caget 子进程（vendor PD 原样）/ 纯 config（实验站模式不可用）
-2. **kafkaEnabled 默认**：false（我方默认，现场开）还是 true（同 GMD 现场）
-3. **777 权限 + O_DIRECT**：跟厂商一致，还是维持现状（0755/fopen）
-4. **h5 变体**：本期不做？（现场 demo 全是 .dat）
-5. **FEL runId 自增持久化**：跟厂商（每次 start 自增、回写 config）？
-6. **旧配置键**（felName/systemName/deviceName/expNo/runSerial）：保留兼容读一期后废弃，还是直接换
+## 用户决策（2026-12-14，勿再问）
+1. **PV 由桥读**：STARTACQ=1 时桥一次性 ca_get（EXTINFO→RUNMODE→RUNID/PROPOSALID），
+   解析结果随 START 下发后端；后端不碰 CA
+2. **kafkaEnabled 默认 false**（我方默认关；GMD 现场部署配置里改 true）
+3. **777 跟厂商**（027.1 一行 chmod 做掉）；**O_DIRECT 单列一步**（027.4）：配置开关
+   `directWrite`（默认 false），本地 SSD 站开启；NFS 客户端忽略 O_DIRECT 不开；
+   对齐条件我方天然满足（saveRing 拷进自有 buffer，buffer 对齐 + 批量长凑 512 倍数 + 尾部 pad）
+4. **h5 本期不做**（现场全是 .dat；HDF5 依赖后面再说）
+5. **FEL runId 跟厂商**：每次 START 自增 +1 并回写 runtime config 持久化
+6. **旧命名参数直接换**（不留兼容读）：删 felName/systemName/deviceName/expNo/runSerial，
+   新键 dataSavePath（已有）/fileName/runId；WebUI 配置编辑器与文档同步清
 
 ## TODO
-- [ ] 027.1 命名对齐（FEL 模式）
-- [ ] 027.2 实验站模式（PV 参数）
-- [ ] 027.3 Kafka 移植 + 配置
+- [ ] 027.1 命名对齐（FEL 模式）：config 新键 + module_storage 路径/文件名/B0000/S 续号/777 + WebUI 编辑器 + 文档
+- [ ] 027.2 实验站模式：桥 STARTACQ 时 ca_get 外部 PV + START 下发
+- [ ] 027.3 Kafka：移植 KafkaPublisher + librdkafka + 配置 + 完成点触发
+- [ ] 027.4 O_DIRECT：directWrite 开关 + 对齐写（本地 SSD 站）
 - [ ] sim 栈验收 + 文档更新
