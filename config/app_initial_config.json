@@ -158,6 +158,7 @@
         "dataSavePath": "/mnt/localssd",
         "fileName": "PD",
         "fileType": "dat",
+        "frame_format": "pd",
         "isEpicsControlMode": true,
         "maxSaveSizeMB": 512,
         "pvInfoUpdateFreHz": 2,

@@ -130,6 +130,8 @@ bool ConfigImpl::loadFromJsonString(const std::string& json) {
         ring_size_mb = (size_t)findInt(app, "RingSizeMB", 256);
         if (ring_size_mb < 8) ring_size_mb = 8;         // 下限保护
         if (ring_size_mb > 1024) ring_size_mb = 1024;   // 上限保护
+        frame_format = findValue(app, "frame_format");
+        if (frame_format != "pd" && frame_format != "gmd") frame_format = "pd";
     }
 
     std::string daq = findBrace(json, "DaqParameter");
@@ -174,6 +176,9 @@ bool ConfigImpl::loadFromJsonString(const std::string& json) {
                 ch.trig_delay_time = findValue(chb, "TrigDelayTime");
                 ch.trig_position = findValue(chb, "TrigPosition");
                 ch.trig_window_start = findValue(chb, "TrigWindowStart");
+
+                ch.integration_start = findValue(chb, "IntegrationStart");
+                ch.integration_end   = findValue(chb, "IntegrationEnd");
 
                 ch.voltage_range = findValue(chb, "VoltageRange");
                 ch.voltage_offset = findValue(chb, "VoltageOffset");
@@ -303,6 +308,10 @@ bool ConfigImpl::saveToJson(const std::string& path) const {
                 f << "                        \"TrigPulseWidth\": \"" << ch.trig_pulse_width << "\",\n";
                 f << "                        \"TrigSource\": \"" << ch.trig_source << "\",\n";
                 f << "                        \"TrigWindowStart\": \"" << ch.trig_window_start << "\",\n";
+                if (!ch.integration_start.empty())
+                    f << "                        \"IntegrationStart\": \"" << ch.integration_start << "\",\n";
+                if (!ch.integration_end.empty())
+                    f << "                        \"IntegrationEnd\": \"" << ch.integration_end << "\",\n";
                 f << "                        \"ValueThresholdHigh\": \"" << ch.value_threshold_high << "\",\n";
                 f << "                        \"ValueThresholdLow\": \"" << ch.value_threshold_low << "\",\n";
                 f << "                        \"VoltageOffset\": \"" << ch.voltage_offset << "\",\n";
@@ -345,7 +354,8 @@ bool ConfigImpl::saveToJson(const std::string& path) const {
     f << "        \"runSerial\": \"" << run_serial << "\",\n";
     f << "        \"frameSize\": " << frame_size << ",\n";
     f << "        \"trigDelayTimeFix\": " << trig_delay_time_fix << ",\n";
-    f << "        \"RingSizeMB\": " << ring_size_mb << "\n";
+    f << "        \"RingSizeMB\": " << ring_size_mb << ",\n";
+    f << "        \"frame_format\": \"" << frame_format << "\"\n";
     f << "    }\n";
     f << "}\n";
 
@@ -366,6 +376,7 @@ std::map<std::string, std::string> ConfigImpl::toKeyValues() const {
     kv["Slot"] = std::to_string(slot);
     kv["FrameSize"] = std::to_string(frame_size);
     kv["TrigDelayTimeFix"] = std::to_string(trig_delay_time_fix);
+    kv["FrameFormat"] = frame_format;
 
     for (size_t ci = 0; ci < cards.size(); ci++) {
         const auto& card = cards[ci];
@@ -394,6 +405,8 @@ std::map<std::string, std::string> ConfigImpl::toKeyValues() const {
             kv[chPrefix + "TrigDelayTime"] = ch.trig_delay_time;
             kv[chPrefix + "TrigPosition"] = ch.trig_position;
             kv[chPrefix + "TrigWindowStart"] = ch.trig_window_start;
+            kv[chPrefix + "IntegrationStart"] = ch.integration_start;
+            kv[chPrefix + "IntegrationEnd"] = ch.integration_end;
 
             kv[chPrefix + "VoltageRange"] = ch.voltage_range;
             kv[chPrefix + "VoltageOffset"] = ch.voltage_offset;

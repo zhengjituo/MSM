@@ -109,6 +109,7 @@ void ConfigModule::onDistribute(bool isInit) {
         procMsg.data.set("BatchSize", 10000);
         procMsg.data.set("FrameSize", (int)config_.frame_size);
         procMsg.data.set("StorageTarget", "Storage");
+        procMsg.data.set("FrameFormat", config_.frame_format);
         msm::MessageBus::instance().send(procMsg);
     }
 

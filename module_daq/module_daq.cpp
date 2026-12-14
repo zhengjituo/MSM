@@ -244,6 +244,8 @@ void ModuleDAQ::onReadConfig(const msm::Json& data) {
             if (field == "TrigDelayTime")        { ch.trig_delay_time = val; continue; }
             if (field == "TrigPosition")         { ch.trig_position = val; continue; }
             if (field == "TrigWindowStart")      { ch.trig_window_start = val; continue; }
+            if (field == "IntegrationStart")     { ch.integration_start = val; continue; }
+            if (field == "IntegrationEnd")       { ch.integration_end = val; continue; }
             if (field == "VoltageRange")         { ch.voltage_range = val; continue; }
             if (field == "VoltageOffset")        { ch.voltage_offset = val; continue; }
             if (field == "DeadTime")             { ch.dead_time = val; continue; }
@@ -354,6 +356,11 @@ bool ModuleDAQ::updateConfig() {
             CxDeviceSetChannelValue(hCard, ch, "FiniteTrigNum", chCfg.finite_trig_num.c_str());
             CxDeviceSetChannelValue(hCard, ch, "WorkMode", std::to_string(mapWorkMode(chCfg.work_mode)).c_str());
             CxDeviceSetChannelValue(hCard, ch, "WaveDataEnable", chCfg.wave_data_enable.c_str());
+            // GMD 积分范围（task 026）：配置非空才下发，PD 站不填即无行为
+            if (!chCfg.integration_start.empty())
+                CxDeviceSetChannelValue(hCard, ch, "IntegrationStart", chCfg.integration_start.c_str());
+            if (!chCfg.integration_end.empty())
+                CxDeviceSetChannelValue(hCard, ch, "IntegrationEnd", chCfg.integration_end.c_str());
             CxDeviceSetChannelValue(hCard, ch, "ValueThresholdHigh", chCfg.value_threshold_high.c_str());
             CxDeviceSetChannelValue(hCard, ch, "ValueThresholdLow", chCfg.value_threshold_low.c_str());
             CxDeviceSetChannelValue(hCard, ch, "IpGlobalRST", chCfg.ip_global_rst.c_str());

@@ -48,6 +48,7 @@ private:
     size_t trigLength_ = 1024;
     size_t frameSize_ = 0;
     std::string waveDataEnable_ = "1";
+    bool gmd_ = false;  // 帧格式选择（app_config.frame_format，task 026）
     size_t framesPerCycle_ = 2000;
     size_t triggerRateHz_ = 100000;
     size_t bunchInc_ = 10;  // 1,000,000 / triggerRateHz_

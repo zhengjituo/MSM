@@ -157,6 +157,7 @@ int main() {
         simCfg.data.set("WaveDataEnable", waveData);
         simCfg.data.set("FramesPerCycle", 10000);
         simCfg.data.set("TriggerRateHz", 100000);
+        simCfg.data.set("FrameFormat", cfg.frame_format);
         msm::MessageBus::instance().send(simCfg);
     }
     std::this_thread::sleep_for(std::chrono::seconds(1));
@@ -197,6 +198,7 @@ int main() {
         simCfg.data.set("WaveDataEnable", waveData);
         simCfg.data.set("FramesPerCycle", 10000);
         simCfg.data.set("TriggerRateHz", 100000);
+        simCfg.data.set("FrameFormat", cfg2.frame_format);
         msm::Message resp = msm::MessageBus::instance().sendAndWait(simCfg, 5000);
         if (resp.cmd == "Timeout") {
             failStart("模拟源配置超时（5s）");

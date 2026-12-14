@@ -33,6 +33,24 @@ static const uint8_t kFrameTrailer[] = {
 };
 static constexpr size_t kTrailerSize = 64;
 
+// GMD 帧尾模板（task 026）：固件 v1 布局（见 frame_format_GMD.md），
+// 积分值/X/Y/I 填帧时写入；16-23 固定填充即格式指纹（[22:24]=0xDDDD）
+static const uint8_t kFrameTrailerGmd[] = {
+    0xeb, 0x92, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,   // magic + BunchID(6)
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,   // integration(4) abs(4)
+    0xaa, 0xaa, 0xbb, 0xbb, 0xcc, 0xcc, 0xdd, 0xdd,   // 固定填充（格式指纹）
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,   // X 符号扩展(4) X S16(2) 0(2)
+    0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00,   // Y FF 填充(4) Y S16(2) 0(2)
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,   // I U32(4) flag(4)
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+};
+
+static inline void writeU32BE(uint8_t* p, uint32_t v) {
+    p[0] = (uint8_t)(v >> 24); p[1] = (uint8_t)(v >> 16);
+    p[2] = (uint8_t)(v >> 8);  p[3] = (uint8_t)v;
+}
+
 constexpr int ModuleSim::MAX_CH;
 
 ModuleSim::ModuleSim()
@@ -118,6 +136,8 @@ void ModuleSim::onConfigure(const msm::Json& data) {
     trigLength_ = newTrigLen;
     if (data.contains("WaveDataEnable"))
         waveDataEnable_ = data.get("WaveDataEnable");
+    if (data.contains("FrameFormat"))
+        gmd_ = (data.get("FrameFormat") == "gmd");
     frameSize_ = (waveDataEnable_ == "0") ? 128 : trigLength_ * 2 + 128;
     framesPerCycle_ = newFrames;
     triggerRateHz_ = newRate;
@@ -134,6 +154,7 @@ void ModuleSim::onConfigure(const msm::Json& data) {
               << " trigLen=" << trigLength_
               << " frameSize=" << frameSize_
               << " wde=" << waveDataEnable_
+              << " fmt=" << (gmd_ ? "gmd" : "pd")
               << " fps=" << (framesPerCycle_ * 1000 / idleDelayMs_)
               << " bunchInc=" << bunchInc_
               << " (" << triggerRateHz_ / 1000.0 << " kHz)\n";
@@ -226,9 +247,27 @@ void ModuleSim::buildFrame(uint8_t* buf, size_t frameSizeP, int /*ch*/,
         }
     }
 
-    // 尾段
+    // 尾段：PD 模板 / GMD 模板（task 026），BunchID 两处都在 offset +2
     size_t trailerOff = frameSizeP - kTrailerSize;
-    std::memcpy(buf + trailerOff, kFrameTrailer, kTrailerSize);
+    if (gmd_) {
+        uint8_t* t = buf + trailerOff;
+        std::memcpy(t, kFrameTrailerGmd, kTrailerSize);
+        // 积分值成对 ±（实测恒为相反数）；随 bunchId 变化使 PV 更新可观察
+        int32_t integ = (int32_t)(200000 + (bunchId % 1000));
+        writeU32BE(t + 8,  (uint32_t)integ);
+        writeU32BE(t + 12, (uint32_t)(-integ));
+        // X S16@28（[24-27] 符号扩展）；Y S16@36（[32-35] 恒 FF 已在模板）
+        int16_t xv = (int16_t)(100 + (bunchId % 100));
+        uint8_t xs = (xv < 0) ? 0xFF : 0x00;
+        t[24] = xs; t[25] = xs; t[26] = xs; t[27] = xs;
+        t[28] = (uint8_t)((uint16_t)xv >> 8); t[29] = (uint8_t)xv;
+        int16_t yv = (int16_t)(-350 + (bunchId % 10));
+        t[36] = (uint8_t)((uint16_t)yv >> 8); t[37] = (uint8_t)yv;
+        // I U32@40（原始值，公式待板卡方确认）
+        writeU32BE(t + 40, (uint32_t)(434000 + (bunchId % 1000)));
+    } else {
+        std::memcpy(buf + trailerOff, kFrameTrailer, kTrailerSize);
+    }
     // BunchID 在 trailer offset +2 (6 bytes)
     uint8_t* bidPos = buf + trailerOff + 2;
     bidPos[0] = (uint8_t)(bunchId >> 40);

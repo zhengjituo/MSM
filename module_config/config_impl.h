@@ -23,6 +23,10 @@ struct ChannelConfig {
     std::string trig_position = "0";
     std::string trig_window_start = "0";
 
+    // GMD 积分范围（task 026）：通道级 SDK 配置项，空 = 不下发（PD 站不填即无行为）
+    std::string integration_start;
+    std::string integration_end;
+
     std::string voltage_range = "1000";
     std::string voltage_offset = "0";
 
@@ -96,6 +100,7 @@ struct ConfigImpl {
     size_t frame_size = 0;
     int trig_delay_time_fix = 450;
     size_t ring_size_mb = 256;   // 每通道 ring 大小（app_config.RingSizeMB）
+    std::string frame_format = "pd";  // 期望帧格式（app_config.frame_format，task 026）
 
     bool loadFromJson(const std::string& path);
     bool loadFromJsonString(const std::string& json);
