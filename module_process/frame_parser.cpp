@@ -35,21 +35,47 @@ bool parseHeader(const uint8_t* data, size_t len, FrameHeader& hdr) {
     return true;
 }
 
+// PD 帧尾：min/max/sum/vpp 为 PD 固件预算值 + X/Y/I 8 字节窗口
+static void fillTrailerPd(const uint8_t* data, FrameTrailer& tlr) {
+    tlr.min_raw = readI16BE(data + 8);
+    tlr.max_raw = readI16BE(data + 10);
+    tlr.sum_l   = readI32BE(data + 12);
+    tlr.sum_h   = readI32BE(data + 16);
+    tlr.vpp_raw = readU16BE(data + 20);
+    // 22-23: 固件填充，PD 未定义（跳过）
+    tlr.x_raw   = readI64BE(data + 24);   // ref data_save_parameter_define.cpp:125
+    tlr.y_raw   = readI64BE(data + 32);   // ref: line 127
+    tlr.i_raw   = readI64BE(data + 40);   // ref: line 130
+}
+
+// GMD 帧尾：积分值为 GMD 固件预算值 + X/Y S16 + I U32（见 frame_format_GMD.md）
+static void fillTrailerGmd(const uint8_t* data, FrameTrailer& tlr) {
+    tlr.integration_raw     = readI32BE(data + 8);
+    tlr.abs_integration_raw = readI32BE(data + 12);
+    // 16-23: 固件填充 AABBBBCCCCDDDD（格式指纹）
+    tlr.gmd_x_raw  = readI16BE(data + 28);
+    tlr.gmd_y_raw  = readI16BE(data + 36);
+    tlr.gmd_i_raw  = readU32BE(data + 40);
+    tlr.gmd_i_flag = readU32BE(data + 44);
+}
+
 bool parseTrailer(const uint8_t* data, size_t len, FrameTrailer& tlr) {
     if (len < TRAILER_SIZE) return false;
     if (data[0] != 0xEB || data[1] != 0x92) return false;
 
+    tlr = FrameTrailer{};
     tlr.magic    = 0xEB92;
     tlr.bunch_id = readU48BE(data + 2);
-    tlr.min_raw  = readI16BE(data + 8);
-    tlr.max_raw  = readI16BE(data + 10);
-    tlr.sum_l    = readI32BE(data + 12);
-    tlr.sum_h    = readI32BE(data + 16);
-    tlr.vpp_raw  = readU16BE(data + 20);
-    // 22-23: reserved (skip)
-    tlr.x_raw    = readI64BE(data + 24);   // ref: line 125
-    tlr.y_raw    = readI64BE(data + 32);   // ref: line 127
-    tlr.i_raw    = readI64BE(data + 40);   // ref: line 130
+
+    // 逐帧自描述分发：尾 [22:24] 指纹。0xDDDD → GMD（固件恒 AABBBBCCCCDDDD 填充）；
+    // 其他 → 一律按 PD 解析（PD 固件未定义该 2 字节，随固件版本出现不同填充值）
+    if (readU16BE(data + 22) == 0xDDDD) {
+        tlr.layout = FrameFormat::gmd;
+        fillTrailerGmd(data, tlr);
+    } else {
+        tlr.layout = FrameFormat::pd;
+        fillTrailerPd(data, tlr);
+    }
 
     return true;
 }
@@ -67,6 +93,18 @@ CalibratedFrame calibrate(const FrameHeader& hdr, const FrameTrailer& tlr) {
     auto applyCal = [&](double raw) -> double {
         return (raw * scale) * range_factor;
     };
+
+    if (tlr.layout == FrameFormat::gmd) {
+        // GMD 固件不计算 min/max/vpp（该区域未填充），并集字段保持 0（轮空）
+        cal.integration     = applyCal(tlr.integration_raw);     // 厂商公式 ×PreGain/2^20×Range/65535
+        cal.abs_integration = applyCal(tlr.abs_integration_raw);
+        // X/Y: S16/2^16（厂商 8 字节窗口读法在 Y>0 时不准确，直接读 S16 稳健）
+        cal.x = (double)tlr.gmd_x_raw / POW_16;
+        cal.y = (double)tlr.gmd_y_raw / POW_16;
+        // I: 精确公式待板卡方确认，先出 U32 原始值（不套 PD 公式）
+        cal.i = (double)tlr.gmd_i_raw;
+        return cal;
+    }
 
     cal.min_val = applyCal(tlr.min_raw);
     cal.max_val = applyCal(tlr.max_raw);

@@ -121,17 +121,28 @@ int main(int argc, char** argv) {
                   << "  adc_offset=" << hdr.adc_offset
                   << "  adc_range=" << hdr.adc_range << "\n";
 
-        std::cout << "  Trailer (raw):\n";
-        std::cout << "    magic=0x" << std::hex << tlr.magic << std::dec
-                  << "  bunch_id=" << tlr.bunch_id
-                  << "  min=" << tlr.min_raw
-                  << "  max=" << tlr.max_raw
-                  << "  sum_l=" << tlr.sum_l
-                  << "  sum_h=" << tlr.sum_h
-                  << "  vpp=" << tlr.vpp_raw << "\n";
-        std::cout << "    x_raw=" << tlr.x_raw
-                  << "  y_raw=" << tlr.y_raw
-                  << "  i_raw=" << tlr.i_raw << "\n";
+        std::cout << "  Trailer (raw, layout=" << frameFormatName(tlr.layout) << "):\n";
+        if (tlr.layout == FrameFormat::gmd) {
+            std::cout << "    magic=0x" << std::hex << tlr.magic << std::dec
+                      << "  bunch_id=" << tlr.bunch_id
+                      << "  integration=" << tlr.integration_raw
+                      << "  abs_integration=" << tlr.abs_integration_raw << "\n";
+            std::cout << "    x_s16=" << tlr.gmd_x_raw
+                      << "  y_s16=" << tlr.gmd_y_raw
+                      << "  i_u32=" << tlr.gmd_i_raw
+                      << "  i_flag=0x" << std::hex << tlr.gmd_i_flag << std::dec << "\n";
+        } else {
+            std::cout << "    magic=0x" << std::hex << tlr.magic << std::dec
+                      << "  bunch_id=" << tlr.bunch_id
+                      << "  min=" << tlr.min_raw
+                      << "  max=" << tlr.max_raw
+                      << "  sum_l=" << tlr.sum_l
+                      << "  sum_h=" << tlr.sum_h
+                      << "  vpp=" << tlr.vpp_raw << "\n";
+            std::cout << "    x_raw=" << tlr.x_raw
+                      << "  y_raw=" << tlr.y_raw
+                      << "  i_raw=" << tlr.i_raw << "\n";
+        }
 
         std::cout << "  Calibrated:\n";
         std::cout << std::fixed << std::setprecision(6);
@@ -144,6 +155,8 @@ int main(int argc, char** argv) {
                   << "  x=" << cal.x
                   << "  y=" << cal.y
                   << "  i=" << cal.i << "\n";
+        std::cout << "    integration=" << cal.integration
+                  << "  abs_integration=" << cal.abs_integration << "\n";
 
         // Waveform: print first 10 samples
         if (trig_length > 0) {
