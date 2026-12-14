@@ -16,6 +16,7 @@ GMD 与 PD 是**同一套硬件（1073/3010 + CxDevice SDK）、同一数据通�
 ## 用户决策（2026-12-14，勿再问）
 1. **在树内维护，不独立根目录，不独立 main**：站点差异收敛为 config（前缀/frame_format/积分窗口参数），代码一套。main 层零改动。
 2. **格式判定 = 帧自描述 + config 期望值**（2026-12-14 二改，用户为代码可读性）：帧头无显式格式字段（两格式帧头相同，fw_version 同为 1）；帧尾 22–23 是固件 v1 固定值指纹——**GMD = `0xDDDD`、PD = `0x6000`**，互斥（GMD 16–23 = `AABBBBCCCCDDDD` 全签名；PD 16–19 = Sum_H 数据、20–21 = Vpp 数据）。**解析器逐帧分发，模块不持格式状态**；`app_config.frame_format` = 期望值（实际 ≠ 期望 → ERROR + 停喂帧，接错报警）+ simsource 生成器选择。
+   ⚠️ 本条的指纹取值（PD=0x6000）已被「设计变更 1」推翻（PD 固件未定义该字节、随固件变），现行为 = `0xDDDD`→GMD、其余默认 PD。
 3. **GMD 没有 min/max/vpp（FPGA 未计算、未填充）——不做波形补算**（EnableWaveForm=0 时无波形可算；且非 GMD 实验原生特征）。
 4. **PV 层维护全集，轮空没关系**：legacy db 记录集合 = PD/GMD 特征并集，**格式无关**（两种模式同一套记录）；**刷新格式感知**——GMD 模式 MAXVALUE/MINVALUE/HIGHVALUE/LOWVALUE/VPP 轮空（记录存在、不刷新、停 0），PD 模式 INTEGRATION/ABSOLUTEINTEGRATION 恒 0（特征变量并集声明，见设计 3/4——与厂商程序行为一致）。
 5. **新特征 PV 沿用 GMD 厂商官方命名**：`CARDxCHANNELyINTEGRATION` / `CARDxCHANNELyABSOLUTEINTEGRATION`（现有 GMD 客户端直接对齐）。
@@ -36,7 +37,7 @@ GMD 与 PD 是**同一套硬件（1073/3010 + CxDevice SDK）、同一数据通�
 2. `module_daq`：每通道配置 +`integration_start`/`integration_end`（落在 `DaqParameter.Cards.Card#N.Channels` 内，与 TrigLength 同级）；字段非空 → start 前 `CxDeviceSetChannelValue(card, ch, "IntegrationStart"/"IntegrationEnd", v)`（与现有 TrigSource/TrigLength 同一段代码，~30 行）。**不消费 frame_format 键**（下不下发由字段本身决定，PD 站不填即无行为）。
 3. `module_process/frame_parser.h/cpp`：**逐帧自分发，无格式状态**
    - `struct FeatureRecord` = 两格式特征并集（公共：bunch_id/x/y/i；PD：min/max/sum_l/sum_h/vpp；GMD：integration/abs_integration），当前布局未提供的字段保持 0 → 天然轮空
-   - `parseTrailer()`：公共段（magic、bunch_id U48@2、X/Y/I @24/32/40）→ **尾 [22:24] 指纹分发**：`0xDDDD` → `fillTrailerGmd()`（integration S32@8、abs S32@12）；`0x6000` → `fillTrailerPd()`（min/max S16@8/10、sum_l/h S32@12/16、vpp U16@20）；其他 → 未知布局 → ERROR + 丢帧
+   - `parseTrailer()`：公共段（magic、bunch_id U48@2、X/Y/I @24/32/40）→ **尾 [22:24] 指纹分发**：`0xDDDD` → `fillTrailerGmd()`（integration S32@8、abs S32@12）；`0x6000` → `fillTrailerPd()`（min/max S16@8/10、sum_l/h S32@12/16、vpp U16@20）；其他 → 未知布局 → ERROR + 丢帧（⚠️ 现行为见「设计变更 1」：`0xDDDD`→GMD、其余一律 PD，无"未知布局丢帧"）
    - 指纹 = 固件 v1 固定值（**非协议字段**，是固件未写入的填充值）：按帧头 fw_version@52 版本化、在 docs/data_formats 注明
    - 标定：`integration = raw × PreGain/2²⁰ × Range/65535`（厂商公式，PV 值可直接与厂商程序对比）；x/y = i64/2³²（同 PD）；GMD 的 i = 原始 U32@40（公式待确认）
 4. `module_process`：特征变量**并集声明一次**（chN_{min,max,sum_l,sum_h,vpp,integration,abs_integration,bunch_id,trig_id,frames,batches} + ch1 x_pos/y_pos/intensity，复用现有全局单值机制）；每帧按布局填值，本布局未提供的字段恒 0 → 另一格式的特征 PV 恒 0 = 轮空。**声明路径无格式分支。**
@@ -49,16 +50,50 @@ GMD 与 PD 是**同一套硬件（1073/3010 + CxDevice SDK）、同一数据通�
 8. 文档：`docs/modules/module_process.md` + `docs/data_formats/`（GMD 帧格式文档从 GMD_repaly 收编或互链，待定）。
 
 ## TODO
-- [ ] config：app_initial_config.json 的 app_config 加 frame_format（默认 pd）
-- [ ] 从本机 `/home/zkcx/ws/GMD_repaly/demo_data/`、`demo_data_1206/` 摘 GMD 真实帧（R00369/R00500，每文件头 N 帧即可）入 `module_process/tests/golden/` 入库（整文件 ~20MB 不入）
-- [ ] frame_parser：FrameFormat 枚举 + GMD 帧尾解析/校验/标定
-- [ ] module_process：GMD 特征变量声明 + 按格式分发
-- [ ] module_daq：integration_start/end 通道配置 + SetChannelValue 下发
-- [ ] simsource：GMD 帧尾生成器
-- [ ] legacy 层并案 025：db 全集 +2 积分 PV/通道 + 格式感知刷新
-- [ ] test_parse：GMD golden 用例（真实帧）+ PD 回归
-- [ ] 编译 + sim 栈验收（gmd 模式：INTEGRATION 有值、MAXVALUE 轮空=0、波形/BUNCHID/X/Y/LIGHT 正常、start/stop 正常；pd 模式回归）
-- [ ] 文档更新
+- [x] config：app_initial_config.json 的 app_config 加 frame_format（默认 pd）
+- [x] 从本机 `/home/zkcx/ws/GMD_repaly/demo_data/`、`demo_data_1206/` 摘 GMD 真实帧（R00369/R00500，每文件头 N 帧即可）入 `module_process/tests/golden/` 入库（整文件 ~20MB 不入）
+- [x] frame_parser：FrameFormat 枚举 + GMD 帧尾解析/校验/标定
+- [x] module_process：GMD 特征变量声明 + 按格式分发
+- [x] module_daq：integration_start/end 通道配置 + SetChannelValue 下发
+- [x] simsource：GMD 帧尾生成器（后改为真实帧，见设计变更 3）
+- [x] legacy 层并案 025：db 全集 +2 积分 PV/通道 + 格式感知刷新（025 已实现，026 零改动接入）
+- [x] test_parse：GMD golden 用例（真实帧）+ PD 回归
+- [x] 编译 + sim 栈验收（gmd 模式：INTEGRATION 有值、MAXVALUE 轮空=0、波形/BUNCHID/X/Y/LIGHT 正常、start/stop 正常；pd 模式回归）
+- [x] 文档更新
+
+## 设计变更（2026-12-14 实现中实测发现，用户已确认）
+1. **指纹方案**：定稿的 "PD = 0x6000" 不成立——PD 固件未定义 [22:24]，实测随固件
+   版本出现 0x6000（我方站 ~110 万帧）/ 0x8000（PD1 站 1062 帧）/ 0x0000（更早捕获）。
+   改为 **0xDDDD→GMD，其余一律 PD**（用户裁定：枚举 PD 取值不可靠；GMD 8 字节签名
+   独特不会误判；PD 零回归）。期望值核对保留（接错卡报警）。
+2. **GMD X/Y 标定**：定稿的 "i64/2³²（同 PD）" 改为 **S16/2¹⁶**——厂商 8 字节读法
+   在 Y>0 时出错（[32:36] 恒 FF 非真符号扩展，791 帧中 338 帧 Y>0）；S16 读法两符号
+   均稳健，Y<0 时与厂商 PV 一致（用户选 S16/65536）。
+3. **GMD 仿真源用真实帧**（用户提议）：不用合成帧尾，直接取 demo_data_1206 R00500
+   Card10 ch1 前 8 帧（1152B/帧）整帧循环，只换 TrigID/BunchID——波形/积分/X/Y/I
+   全真实值，INTEGRATION 等 PV 按真实束流结构变化。
+4. **补 025 遗留缺口**：旧 db/双客户端的卡级 PV `CARDxOFFSETX/OFFSETY/LIGHT`、
+   `CARDRUN1-4` 在 025 gen_db 里缺（只有通道级），026 补齐 16 条（357→373）；
+   CARDRUN 由桥跟踪 DAQ:running 变化写 1/0。
+
+## 验收记录（2026-12-14，sim 栈，commit 链见 git log）
+- **golden 解析（test_parse）**：5 个真实帧文件全对——GMD 三组（R00369 Card10 1152B /
+  Card8 640B、R00500 Card10）bunch_id=文件名 B 号、abs=-integration 逐帧成立、
+  x/y=S16/65536、i=U32 原始；PD 两组（我方站 0x6000、PD1 站 0x8000）min/max/sum/vpp
+  与旧解析一致、integration=0。
+- **GMD 模式（frame_format=gmd）**：
+  - 配置链：`[Process] Configured: ... FrameFormat=gmd` + `[DAQModule] ... fmt=gmd`；
+  - `CARDxCHANNELyINTEGRATION` = -2092.37 / `ABSOLUTEINTEGRATION` = +2092.37
+    （= 真实帧 raw -130491 × 1101873/2²⁰ × 1000/65535，与厂商公式一致），
+    ABS 恒 = -INTEGRATION；
+  - MAX/MIN/HIGH/LOW/VPP 全 0（轮空）；BUNCHID 正常走数；
+  - `CARDxOFFSETX` = 0.204407（= 13396/65536）、`OFFSETY` = 0.166824、`LIGHT` = 235337
+    （真实 U32），4 卡同值（全局单值机制）；
+  - 波形 PV 与真实帧 1 前 10 采样逐字节一致（32569/32590/32593…）；
+  - STARTACQ 0 → 冻结 + `CARDRUN1-4`=0；STARTACQ 1 → 恢复 + `CARDRUN`=1；
+- **PD 模式回归（frame_format=pd）**：MAX=115.443 / MIN=114.261 / HIGH=58792.3 /
+  VPP=1.18157，INTEGRATION=0，BUNCHID/CARDRUN 正常，波形斜坡不变。
+- **硬件验收**：待 025 同批（实卡环境）。
 
 ## 边界 / 不做
 - GMD 的 I 精确公式待板卡方确认前，出原始值，不做标定（确认后补）

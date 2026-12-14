@@ -45,8 +45,26 @@ struct BatchFrameData {
     std::vector<double> min_val, max_val;
     std::vector<double> sum_l, sum_h;
     std::vector<double> vpp;
+    std::vector<double> integration, abs_integration;  // GMD 特征，PD 布局恒 0
     std::vector<double> x, y, i;
     int64_t batchNo = 0;
     size_t count = 0;
 };
 ```
+
+## GMD 帧格式支持（task 026）
+
+PD/GMD 同硬件同通路，差异只在 FPGA 算什么特征（帧尾 8–15 字节布局不同）。
+解析**逐帧自描述**（见 `docs/data_formats/frame_format_GMD.md`「格式判定」）：
+尾 [22:24] = `0xDDDD` → GMD 布局，其余一律 PD；模块不持格式状态。
+
+- **特征并集声明**：`chN_integration` / `chN_abs_integration` 与 min/max/sum/vpp
+  一并声明；本布局未提供的特征恒 0（轮空）——GMD 模式 MAX/MIN/HIGH/LOW/VPP 停 0，
+  PD 模式 INTEGRATION/ABS 恒 0，与厂商程序行为一致。
+- **标定**：integration = raw × PreGain/2²⁰ × Range/65535（厂商公式，与厂商 PV 同值）；
+  GMD 的 X/Y = S16/2¹⁶；GMD 的 I 精确公式待板卡方确认前出 U32 原始值。
+- **期望格式核对**：`Configure` 消息的 `FrameFormat`（app_config.frame_format，
+  默认 pd）= 期望布局。每批供 PV 的选中帧实际布局 ≠ 期望 → ERROR 限频日志 + 丢帧
+  （接错卡报警）。不在逐帧热路径，不影响吞吐。
+- 积分范围（IntegrationStart/End）是**通道级 SDK 配置项**，由 module_daq 在
+  start 时下发（非空才写），Process 不消费。
