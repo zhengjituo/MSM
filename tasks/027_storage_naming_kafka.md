@@ -90,7 +90,10 @@ PD 版 `StartStorage`：启动时扫目录，正则 `^<前缀>-B[0-9]+-S([0-9]+)
 1. **027.1 命名对齐（FEL 模式）**——module_storage 路径/文件名改厂商格式：
    - 目录 `{dataSavePath}/fel2/diagData/raw/{fileName}/{date}/r{runId:05d}`，去掉 card 子目录
    - 文件名 `RAW-R{runId:05d}-{fileName}-fADC-Card{slot}-Channel{ch}-B{b}-S{seq:05d}.dat`，单 B 不补零
-   - 落盘过程名用 `B0000` 占位（弃用 .tmp）；首批帧拿到 firstB 即重命名（比厂商回读文件更及时）
+   - 落盘过程名用 `B0000` 占位（复刻厂商，弃用 .tmp）；**文件完成时**（轮转/停采两点，现有 rename
+     钩子已在）重命名为 `B{firstB}`——firstB 已在内存跟踪（`module_storage.cpp:242-244` 首批帧
+     `parseBunchID`），无需厂商那样独立重命名线程 + 回读磁盘首帧。厂商在完成点 enqueue 重命名
+     （`data_storage_manager.cpp:383/477/690`，轮转与停采都发）
    - 启动扫目录续 S 号（max+1）
    - config：`dataSavePath`/`fileName`/`runId` 三参数（吸收 felName/systemName/deviceName/expNo/runSerial 语义，旧键兼容读一期）
    - 验收：sim 栈 start/stop/轮转/重启，肉眼对文件名
