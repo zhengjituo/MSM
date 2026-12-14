@@ -32,8 +32,8 @@ GMD 与 PD 是**同一套硬件（1073/3010 + CxDevice SDK）、同一数据通�
 - GMD 现场内存泄漏与 SDK 行为全证据链：`/home/zkcx/ws/program_GMD/gmd_health_check_report.md`
 
 ## 设计（在树内格式开关；落点：frame_parser + module_process + module_daq + simsource + config + legacy 层，main 零改动）
-1. `config/app_initial_config.json`：+`"frame_format": "pd"`（默认，PD 站现状零影响）；GMD 站部署时填 `"gmd"`。
-2. `module_daq`：通道配置 +`integration_start`/`integration_end`（字符串，同 TrigLength 解析路径）；`frame_format==gmd` 且字段非空时，start 前 `CxDeviceSetChannelValue(card, ch, "IntegrationStart"/"IntegrationEnd", v)`（与现有 TrigSource/TrigLength 同一段代码，~30 行）。
+1. `config/app_initial_config.json` → **`app_config` 段**（与 `fileName`/`RingSizeMB` 同级，实验级非通道级）：+`"frame_format": "pd"`（默认；缺键 = pd，PD 站现状零影响）。下发**复用现有管道**：ConfigModule 向模块分发 "Configure" IPC（`main_cli/main_hwdaq.cpp:283`），frame_format 随同一条消息到 `ModuleProcess::onConfigure` / simsource——不新增配置通路。
+2. `module_daq`：每通道配置 +`integration_start`/`integration_end`（落在 `DaqParameter.Cards.Card#N.Channels` 内，与 TrigLength 同级）；字段非空 → start 前 `CxDeviceSetChannelValue(card, ch, "IntegrationStart"/"IntegrationEnd", v)`（与现有 TrigSource/TrigLength 同一段代码，~30 行）。**不消费 frame_format 键**（下不下发由字段本身决定，PD 站不填即无行为）。
 3. `module_process/frame_parser.h/cpp`：
    - `enum class FrameFormat { pd, gmd }`；
    - GMD 帧尾：`bunch_id U48@2`、`integration S32@8`、`abs_integration S32@12`、`x_raw i64@24`、`y_raw i64@32`、`i_raw U32@40`（先按原始值，公式确认后加标定）；
@@ -43,7 +43,7 @@ GMD 与 PD 是**同一套硬件（1073/3010 + CxDevice SDK）、同一数据通�
 5. `module_simsource`：+GMD 帧尾生成器（含 AABBBBCCCCDDDD 填充、积分值成对 ±、ch1 X/Y/I），sim 栈跑 GMD 模式。
 6. **legacy PV 层（与 025 并案设计，025 未实现，直接并进去）**：
    - db 记录集合 = **并集、格式无关**：025 全集 + `CARDxCHANNELyINTEGRATION`/`CARDxCHANNELyABSOLUTEINTEGRATION`（DOUBLE NELM=1，×4卡×4通道）；
-   - 桥刷新格式感知：GMD 模式 INTEGRATION/ABSOLUTEINTEGRATION←`Process:chN_{integration,abs_integration}`，MAX/MIN/HIGH/LOW/VPP 无源变量 → 天然轮空；PD 模式反之。
+   - 桥**不消费 frame_format 键**：GMD 模式 INTEGRATION/ABSOLUTEINTEGRATION←`Process:chN_{integration,abs_integration}`，MAX/MIN/HIGH/LOW/VPP 在 status 里无源变量 → lookupVar 查不到、不 caPut → 天然轮空；PD 模式反之。**格式感知由"变量存在性"涌现**，桥代码零分支。
    - 其余（前缀/STARTACQ/HANDSHAKE/波形重构/静态 PV）完全沿用 025 设计，GMD 站前缀 = GMD 装置前缀（pre.cfg 按站配置）。
 7. `test_parse`：+GMD golden 用例（R00369/R00500 真实帧），bunch_id/integration/abs_integration/x/y/i 与 `GMD_repaly/CorrelationAnalysis_20261203.py` 输出 1:1；PD 旧用例回归不变。
 8. 文档：`docs/modules/module_process.md` + `docs/data_formats/`（GMD 帧格式文档从 GMD_repaly 收编或互链，待定）。
