@@ -169,6 +169,54 @@ def gen_waveform(pv, nelm, ftype="ULONG"):
     ])
 
 
+def gen_legacy(leg, prefix_env, hardcode, seen, chunks):
+    """展开 legacy 兼容层段（task 025）：外部客户端 ZkcxClient 的 PV 面。
+
+    记录类型与旧 ZkcxIOC.db 逐条对齐（全是 waveform + SCAN=Passive，
+    标量 NELM=1；波形 UCHAR NELM=wave_nelm）。PV 名 = ${P} + CARDx...，
+    不带 ${I}（与旧装置名逐字对齐）。通道号约定 N=(x-1)*channels_per_card+y。
+    INTEGRATION/ABSOLUTEINTEGRATION 为 GMD 厂商官方 PV 名（task 026 并案）。
+    """
+    cards = leg.get("cards", 4)
+    cpc = leg.get("channels_per_card", 4)
+    wave_nelm = leg.get("wave_nelm", 1048576)
+    P = "$" + "{P}"
+    chunks.append("# ---- legacy (task 025, ZkcxClient 兼容层) ----")
+    n = 0
+
+    def add(pv, ftype, nelm=1):
+        nonlocal n
+        e = expand(pv, prefix_env, hardcode)
+        if e in seen:
+            sys.stderr.write(f"[warn] duplicate PV: {e}\n")
+            return
+        seen.add(e)
+        chunks.append(gen_waveform(e, nelm, ftype))
+        n += 1
+
+    add(f"{P}CARDCOUNT", "LONG")
+    for x in range(1, cards + 1):
+        add(f"{P}CARD{x}", "LONG")
+    for x in range(1, cards + 1):
+        for y in range(1, cpc + 1):
+            b = f"{P}CARD{x}CHANNEL{y}"
+            for suf, ftype in (
+                ("OFFSETX", "DOUBLE"), ("OFFSETY", "DOUBLE"),
+                ("LIGHT", "DOUBLE"),
+                ("BUNCHID", "UINT64"),
+                ("MAXVALUE", "DOUBLE"), ("MINVALUE", "DOUBLE"),
+                ("HIGHVALUE", "DOUBLE"), ("LOWVALUE", "DOUBLE"),
+                ("VPP", "DOUBLE"),
+                ("INTEGRATION", "DOUBLE"), ("ABSOLUTEINTEGRATION", "DOUBLE"),
+                ("DOWNSAMPLE", "LONG"),
+            ):
+                add(b + suf, ftype)
+            add(b, "UCHAR", wave_nelm)   # 波形：原始帧字节
+    add("${P}STARTACQ", "DOUBLE")
+    add("${P}HANDSHAKE", "UCHAR")
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-m", "--map", default=DEFAULT_MAP)
@@ -238,6 +286,11 @@ def main():
                 seen.add(pv)
                 chunks.append(gen_waveform(pv, nelm))
                 count += 1
+
+    # ---- legacy 兼容层（task 025）----
+    leg = cfg.get("legacy")
+    if leg:
+        count += gen_legacy(leg, prefix_env, args.hardcode, seen, chunks)
 
     # ---- 控制通道（PyDM → 桥 → IPC）----
     ctrl = cfg.get("control", {})

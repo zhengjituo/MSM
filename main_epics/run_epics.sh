@@ -89,6 +89,7 @@ fi
 "$HERE/build/msm_epics" \
     --map "$ROOT/config/pv_map.json" \
     --prefix-cfg "$CFG" \
+    --app-config "$ROOT/config/app_initial_config.json" \
     --ipc "$(python3 -c "import json;print(json.load(open('$ROOT/config/pv_map.json'))['ipc'])" )" \
     > /tmp/msm_epics.log 2>&1 &
 EPICS_PID=$!

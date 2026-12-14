@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <deque>
 #include <fstream>
 #include <iostream>
@@ -176,7 +177,8 @@ struct Group {
 // 输入 PV 由桥订阅（bo / stringout），输出 PV 由桥写（bi / stringin）。
 // 输入事件先进队列，主循环统一处理：一是不在 CA 回调线程里做阻塞 IPC，
 // 二是保证与状态轮询共享同一个 IPCClient（该 client 不是线程安全的）。
-enum CtrlKind { CK_CMD = 0, CK_SAVE = 1, CK_MSG = 2, CK_FRAME = 3 };
+enum CtrlKind { CK_CMD = 0, CK_SAVE = 1, CK_MSG = 2, CK_FRAME = 3,
+                CK_STARTACQ = 4, CK_HANDSHAKE = 5 };
 
 struct CtrlIn {
     size_t pvIdx = 0;       // 在 g_ctrlAll 里的下标
@@ -350,6 +352,22 @@ static bool caPut(PvEntry& e, const std::string& value) {
         dbr_long_t v = 0;
         try { v = (dbr_long_t)std::stol(value); } catch (...) { return false; }
         ret = ca_array_put(DBR_LONG, 1, e.chan, &v);
+    } else if (e.type == "long") {
+        // legacy 静态 PV（CARDCOUNT / CARDx / DOWNSAMPLE，LONG record）
+        dbr_long_t v = 0;
+        try { v = (dbr_long_t)std::stol(value); } catch (...) { return false; }
+        ret = ca_array_put(DBR_LONG, 1, e.chan, &v);
+    } else if (e.type == "uint64") {
+        // legacy CARDxCHANNELyBUNCHID（UINT64 record）：本 EPICS 树的 libca
+        // 没有 DBR_UINT64 类型，改用 double 写（bunch_id ≤ 2^48 < 2^53，无损），
+        // record 侧完成 double→UINT64 转换
+        double v = 0;
+        try { v = (double)std::stoull(value); } catch (...) { return false; }
+        ret = ca_array_put(DBR_DOUBLE, 1, e.chan, &v);
+    } else if (e.type == "uchar") {
+        // legacy HANDSHAKE（UCHAR record）
+        dbr_char_t v = (value == "1" || value == "true") ? 1 : 0;
+        ret = ca_array_put(DBR_CHAR, 1, e.chan, &v);
     } else {
         double v = 0;
         try {
@@ -379,6 +397,9 @@ static void ctrlEventCb(struct event_handler_args args) {
         char b[32];
         snprintf(b, sizeof b, "%g", *(const double*)args.dbr);
         val = b;
+    } else if (args.type == DBR_CHAR) {
+        // legacy HANDSHAKE（UCHAR record，客户端每 2s 写 0 报存活）
+        val = std::to_string((int)*(const dbr_char_t*)args.dbr);
     }
     std::lock_guard<std::mutex> lk(g_ctrlMux);
     g_ctrlQueue.emplace_back(e->pv, val);
@@ -392,8 +413,10 @@ static void ctrlSubscribe() {
             std::cerr << "[epics] control pv not connected: " << e.pv << "\n";
             continue;
         }
-        long reqType = (in.kind == CK_MSG)   ? DBR_STRING
-                     : (in.kind == CK_FRAME) ? DBR_LONG
+        long reqType = (in.kind == CK_MSG)        ? DBR_STRING
+                     : (in.kind == CK_FRAME)     ? DBR_LONG
+                     : (in.kind == CK_STARTACQ)  ? DBR_DOUBLE
+                     : (in.kind == CK_HANDSHAKE) ? DBR_CHAR
                                              : DBR_SHORT;
         int ret = ca_create_subscription(reqType, 1, e.chan, DBE_VALUE,
                                          ctrlEventCb, nullptr, &in.sub);
@@ -442,6 +465,24 @@ static int ctrlDrain(IPCClient& ipc) {
             // 走 Module 内建的 SetVar，直接写 VarTable 里的 frame_index
             // （atomic），一次写入即生效，不依赖额外消息命令。
             cmd = "MSG SetVar >> var=frame_index,value=" + std::to_string(idx) + " -@ Process";
+        } else if (in.kind == CK_STARTACQ) {
+            // legacy：写 "1"=启动 / "0"=停止（DOUBLE record，初值事件已被跳过）
+            if (val == "1") cmd = "START";
+            else if (val == "0") cmd = "STOP";
+            else continue;
+            // 不复位：record 值表达客户端的显式状态
+        } else if (in.kind == CK_HANDSHAKE) {
+            // 客户端存活写：只记 0 的时间戳，不发 IPC（桥自己 @1Hz 复位 1）
+            if (val == "0") {
+                std::time_t tt = std::time(nullptr);
+                char ts[32];
+                std::tm tmv{};
+                localtime_r(&tt, &tmv);
+                std::strftime(ts, sizeof ts, "%F %T", &tmv);
+                std::cout << "[epics] HANDSHAKE: client alive @ " << ts
+                          << std::endl;
+            }
+            continue;
         } else {  // CK_MSG
             if (val.empty()) continue;
             cmd = val;
@@ -533,20 +574,245 @@ static bool caPutWave(PvEntry& e, const std::vector<unsigned char>& raw) {
     return ret == ECA_NORMAL;
 }
 
+// ─── legacy 兼容层（task 025）：ZkcxClient ────────────────────
+//
+// 外部客户端 PV 面：${P}CARDx... / CARDCOUNT / CARD1-4 / STARTACQ / HANDSHAKE。
+// 波形 PV 推"重构原始帧"：64B 头 + 采样（大端）+ 64B 尾。客户端只读头的
+// 3 段 ADC 参数（[38:41]/[42:45]/[46:49] = U32@37/41/45 的低 3 字节）与
+// 采样点（2B/点，大端）——这两处必须与真实固件帧严格一致；头的其余字段
+// 客户端不读，拿不到的填 0。
+// 头里 scale/offset/range 三个值优先用 Process 从真实帧头解析出的
+// chN_feat_wave_scale/offset/range（硬件侧真值），拿不到再落 app 配置。
+
+struct LegacyChCfg {
+    int chan = 1;             // 卡内通道号 1..4
+    int slot = 0;             // 板卡 slot（config）
+    int sampleRateMHz = 1000; // 有效采样率（MHz）
+    long downsampleNsPt = 1;  // ns/点（客户端画 x 轴）
+    int scale = 1 << 20;      // PreGain（U32，= K×2^20）
+    int offset = 32768;       // 原始码偏移（16 位中点，实测自真实卡帧头）
+    int range = 1000;         // 电压满量程（mV）
+};
+
+static std::map<int, LegacyChCfg> g_legacyCh;            // N=1..16，N=(x-1)*4+y
+static std::map<int, std::string> g_legacyCardModel;     // legacy 卡号 → CardType
+static std::vector<std::pair<PvEntry*, std::string>> g_legacyStatic;  // 启动后写一次
+static PvEntry* g_handshake = nullptr;                   // HANDSHAKE（桥 @1Hz 复位 1）
+
+// config 里数值全存成字符串（"512"、"1.00"），统一按数字读
+static double jnum(const json& j, const std::string& key, double def) {
+    auto it = j.find(key);
+    if (it == j.end()) return def;
+    if (it->is_number()) return it->get<double>();
+    if (it->is_string()) {
+        try { return std::stod(it->get<std::string>()); } catch (...) { return def; }
+    }
+    return def;
+}
+
+static void loadLegacyCfg(const std::string& path) {
+    json j;
+    try {
+        std::ifstream f(path);
+        if (!f.is_open()) {
+            std::cerr << "[epics] app config not found: " << path
+                      << " (legacy 用默认值)\n";
+            return;
+        }
+        f >> j;
+    } catch (const std::exception& e) {
+        std::cerr << "[epics] app config parse error: " << e.what() << "\n";
+        return;
+    }
+    auto dp = j.find("DaqParameter");
+    if (dp == j.end() || !dp->is_object()) return;
+    auto cc = dp->find("Cards");
+    if (cc == dp->end() || !cc->is_object()) return;
+    int cardNo = 0;
+    for (auto& [cname, card] : cc->items()) {
+        auto chj = card.find("Channels");
+        if (chj == card.end() || !chj->is_object()) continue;  // 3010 等非波形卡不计
+        cardNo++;
+        double ct = jnum(card, "CardType", 0);
+        g_legacyCardModel[cardNo] = (ct == 0) ? "0" : std::to_string((long long)ct);
+        int slot = (int)jnum(card, "Slot", 0);
+        for (auto& [hname, ch] : chj->items()) {
+            int y = (int)jnum(ch, "channel", 0);
+            if (y < 1) continue;
+            int n = (cardNo - 1) * 4 + y;
+            LegacyChCfg c;
+            c.chan = y;
+            c.slot = (int)jnum(ch, "slot", slot);
+            // DownSample "1GSa/s" → 1000MHz / 1ns每点；"100MSa/s" → 10ns每点
+            std::string ds;
+            auto dit = ch.find("DownSample");
+            if (dit != ch.end() && dit->is_string()) ds = dit->get<std::string>();
+            double hz = 1e9;
+            if (!ds.empty()) {
+                try {
+                    double m = std::stod(ds);
+                    hz = (ds.find("M") != std::string::npos) ? m * 1e6 : m * 1e9;
+                } catch (...) {}
+            }
+            if (hz > 0) {
+                c.sampleRateMHz = (int)(hz / 1e6);
+                c.downsampleNsPt = (long)(1e9 / hz + 0.5);
+                if (c.downsampleNsPt < 1) c.downsampleNsPt = 1;
+            }
+            c.scale = (int)llround(jnum(ch, "K", 1.0) * 1048576.0);
+            c.range = (int)llround(jnum(ch, "VoltageRange", 1000.0));
+            // offset 恒 32768（中点）：config 的 VoltageOffset 是用户电压，不是原始码偏移
+            g_legacyCh[n] = c;
+        }
+    }
+}
+
+static void putU16BE(uint8_t* p, uint16_t v) {
+    p[0] = (uint8_t)(v >> 8); p[1] = (uint8_t)v;
+}
+static void putU32BE(uint8_t* p, uint32_t v) {
+    p[0] = (uint8_t)(v >> 24); p[1] = (uint8_t)(v >> 16);
+    p[2] = (uint8_t)(v >> 8);  p[3] = (uint8_t)v;
+}
+static void putU48BE(uint8_t* p, uint64_t v) {
+    for (int i = 0; i < 6; i++) p[i] = (uint8_t)(v >> (8 * (5 - i)));
+}
+static void putDBLBE(uint8_t* p, double d) {
+    uint64_t u;
+    std::memcpy(&u, &d, sizeof u);
+    for (int i = 0; i < 8; i++) p[i] = (uint8_t)(u >> (8 * (7 - i)));
+}
+static uint16_t satU16(double d) {
+    if (d <= 0) return 0;
+    if (d >= 65535) return 65535;
+    return (uint16_t)(d + 0.5);
+}
+static uint32_t satU32(double d) {
+    if (d <= 0) return 0;
+    if (d >= 4294967295.0) return 4294967295u;
+    return (uint32_t)(d + 0.5);
+}
+
+// 字节串波形（legacy 原始帧，UCHAR record）：NORD = 实际帧长
+static bool caPutRaw(PvEntry& e, const std::vector<unsigned char>& bytes) {
+    if (!e.chan || ca_state(e.chan) != cs_conn) return false;
+    size_t n = bytes.size();
+    if (n > e.nelm) n = e.nelm;
+    if (n == 0) return true;
+    int ret = ca_array_put(DBR_CHAR, n, e.chan, (void*)bytes.data());
+    ca_flush_io();
+    return ret == ECA_NORMAL;
+}
+
+// 向 legacy 波形 PV 推一帧"重构原始帧"。e.from = "Process:wave_chN"，
+// 变化检测按采样 b64。trailer 的 Min/Max/Sum/Vpp 客户端不读，填标定值截断。
+static void pushLegacyFrame(PvEntry& e, const json& status) {
+    std::string chPart = e.from.substr(e.from.rfind("ch") + 2);
+    int n = 0;
+    try { n = std::stoi(chPart); } catch (...) { return; }
+
+    // 采样点（必需）：chN_feat_wave_raw（base64，内存里是小端 uint16）
+    std::string key = "ch" + chPart + "_feat_wave_raw";
+    auto it = status.find("Process:" + key);
+    if (it == status.end()) it = status.find(key);
+    if (it == status.end() || !it->is_string()) return;
+    const std::string& b64 = it->get_ref<const std::string&>();
+    if (b64.empty() || (e.hasValue && b64 == e.lastValue)) return;
+
+    auto feat = [&](const std::string& f, double def) -> double {
+        std::string v;
+        if (lookupVar(status, "Process:ch" + chPart + "_" + f, v)) {
+            try { return std::stod(v); } catch (...) { return def; }
+        }
+        return def;
+    };
+    auto hdr3 = [&](const std::string& f, int def) -> int {
+        std::string v;
+        if (lookupVar(status, "Process:ch" + chPart + "_feat_wave_" + f, v)) {
+            try { return (int)std::stod(v); } catch (...) { return def; }
+        }
+        return def;
+    };
+
+    const LegacyChCfg* lc = nullptr;
+    auto lcIt = g_legacyCh.find(n);
+    if (lcIt != g_legacyCh.end()) lc = &lcIt->second;
+
+    auto raw = b64decode(b64);
+    size_t nsamp = raw.size() / 2;
+    if (nsamp == 0) return;
+
+    static std::vector<uint8_t> frame;   // 复用缓冲（主循环单线程）
+    const size_t H = 64, T = 64;
+    frame.assign(H + nsamp * 2 + T, 0);
+    uint8_t* hdr = frame.data();
+    hdr[0] = 0xEB; hdr[1] = 0x91;
+    putU32BE(hdr + 2, (uint32_t)frame.size());
+    hdr[6] = 0;                                        // 包类型
+    putU32BE(hdr + 7, 0x10730000);                     // 板卡类型
+    putU16BE(hdr + 11, (uint16_t)(lc ? lc->sampleRateMHz : 1000));
+    hdr[13] = 16;                                      // 分辨率
+    putU16BE(hdr + 14, (uint16_t)((lc ? lc->chan : 1) - 1));  // 卡内通道号（0 起）
+    hdr[16] = (uint8_t)(lc ? lc->slot : 0);
+    putU32BE(hdr + 17, (uint32_t)feat("trig_id", 0));
+    // 21-36：时间戳/开窗，客户端不读，填 0
+    putU32BE(hdr + 37, (uint32_t)hdr3("scale", lc ? lc->scale : (1 << 20)));
+    putU32BE(hdr + 41, (uint32_t)hdr3("offset", lc ? lc->offset : 32768));
+    putU32BE(hdr + 45, (uint32_t)hdr3("range", lc ? lc->range : 1000));
+    hdr[49] = 16;   // 位宽
+    hdr[50] = 0;    // 解码模式：大端
+    hdr[51] = 0;    // 触发位置
+    hdr[52] = 1;    // 固件版本
+
+    // 采样：内存小端 → 线上大端（客户端按 (b1<<8)|b2 解析）
+    uint8_t* s = hdr + H;
+    for (size_t i = 0; i < nsamp; i++) {
+        s[i * 2]     = raw[i * 2 + 1];
+        s[i * 2 + 1] = raw[i * 2];
+    }
+
+    uint8_t* tr = frame.data() + H + nsamp * 2;
+    tr[0] = 0xEB; tr[1] = 0x92;
+    putU48BE(tr + 2, (uint64_t)feat("bunch_id", 0));
+    putU16BE(tr + 8,  satU16(feat("min", 0)));
+    putU16BE(tr + 10, satU16(feat("max", 0)));
+    putU32BE(tr + 12, satU32(feat("sum_l", 0)));
+    putU32BE(tr + 16, satU32(feat("sum_h", 0)));
+    putU16BE(tr + 20, satU16(feat("vpp", 0)));
+    if (n == 1) {   // X/Y/I 仅通道 1
+        std::string v;
+        if (lookupVar(status, "Process:x_pos", v))
+            { try { putDBLBE(tr + 24, std::stod(v)); } catch (...) {} }
+        if (lookupVar(status, "Process:y_pos", v))
+            { try { putDBLBE(tr + 32, std::stod(v)); } catch (...) {} }
+        if (lookupVar(status, "Process:intensity", v))
+            { try { putDBLBE(tr + 40, std::stod(v)); } catch (...) {} }
+    }
+
+    if (!caPutRaw(e, frame)) return;
+    e.lastValue = b64;
+    e.hasValue = true;
+    if (std::getenv("MSM_EPICS_DEBUG"))
+        std::cerr << "[epics] put-legacy-frame " << e.pv << " n=" << frame.size() << "\n";
+}
+
 // ─── main ───────────────────────────────────────────────────
 
 int main(int argc, char** argv) {
     std::string mapPath = "config/pv_map.json";
     std::string prefixCfg = "config/pre.cfg";
+    std::string appCfgPath = "config/app_initial_config.json";
     std::string ipcPath;
 
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
         if (a == "--map" && i + 1 < argc) mapPath = argv[++i];
         else if (a == "--prefix-cfg" && i + 1 < argc) prefixCfg = argv[++i];
+        else if (a == "--app-config" && i + 1 < argc) appCfgPath = argv[++i];
         else if (a == "--ipc" && i + 1 < argc) ipcPath = argv[++i];
         else if (a == "-h" || a == "--help") {
-            std::cout << "usage: msm_epics [--map FILE] [--prefix-cfg FILE] [--ipc PATH]\n";
+            std::cout << "usage: msm_epics [--map FILE] [--prefix-cfg FILE]"
+                         " [--app-config FILE] [--ipc PATH]\n";
             return 0;
         }
     }
@@ -627,6 +893,126 @@ int main(int argc, char** argv) {
             groups.push_back(std::move(g));
         }
     }
+
+    // ─── legacy 兼容层（task 025）：别名挂进现有组，复用节拍与变化检测 ───
+    int legacyCards = 4, legacyCpc = 4, legacyWaveNelm = 1048576;
+    {
+        auto lj = cfg.value("legacy", json::object());
+        legacyCards = lj.value("cards", 4);
+        legacyCpc = lj.value("channels_per_card", 4);
+        legacyWaveNelm = (int)lj.value("wave_nelm", 1048576);
+        loadLegacyCfg(appCfgPath);
+    }
+    auto findGroup = [&](const char* name) -> Group* {
+        for (auto& g : groups)
+            if (g.name == name) return &g;
+        return nullptr;
+    };
+    Group* gFast = findGroup("fast");
+    Group* gSlow = findGroup("slow");
+    Group* gWave = findGroup("wave");
+    // 先预留容量：静态 PV 要存 vars 元素指针，后续 push_back 扩容会让指针悬空
+    if (gFast) gFast->vars.reserve(gFast->vars.size() + legacyCards * 3 + 8);
+    if (gSlow) gSlow->vars.reserve(gSlow->vars.size() +
+                         legacyCards * legacyCpc * 9 +   // 8 特征 + 1 DOWNSAMPLE 静态
+                         legacyCards + 9);               // CARDCOUNT + CARD1..N
+    if (gWave) gWave->vars.reserve(gWave->vars.size() +
+                         legacyCards * legacyCpc + 8);
+    auto addLegacyVar = [&](Group* g, const std::string& from,
+                            const std::string& pvName, const std::string& type,
+                            size_t nelm = 1) {
+        if (!g) return;
+        PvEntry e;
+        e.from = from;
+        e.pv = expandPrefix(pvName, env);
+        e.type = type;
+        e.nelm = nelm;
+        g->vars.push_back(e);
+    };
+    for (int x = 1; x <= legacyCards; x++) {
+        // 卡级别名：新版只有全局单值（Ch1 解码），4 卡重复同值
+        addLegacyVar(gFast, "Process:x_pos",
+                     "${P}CARD" + std::to_string(x) + "OFFSETX", "ai");
+        addLegacyVar(gFast, "Process:y_pos",
+                     "${P}CARD" + std::to_string(x) + "OFFSETY", "ai");
+        addLegacyVar(gFast, "Process:intensity",
+                     "${P}CARD" + std::to_string(x) + "LIGHT", "ai");
+        for (int y = 1; y <= legacyCpc; y++) {
+            int n = (x - 1) * legacyCpc + y;
+            std::string b = "${P}CARD" + std::to_string(x) + "CHANNEL" +
+                            std::to_string(y);
+            std::string cn = "Process:ch" + std::to_string(n);
+            // N>8 时后端无此变量，lookupVar 查不到 → PV 恒 0（轮空）
+            addLegacyVar(gSlow, cn + "_bunch_id", b + "BUNCHID", "uint64");
+            addLegacyVar(gSlow, cn + "_max", b + "MAXVALUE", "ai");
+            addLegacyVar(gSlow, cn + "_min", b + "MINVALUE", "ai");
+            addLegacyVar(gSlow, cn + "_sum_h", b + "HIGHVALUE", "ai");
+            addLegacyVar(gSlow, cn + "_sum_l", b + "LOWVALUE", "ai");
+            addLegacyVar(gSlow, cn + "_vpp", b + "VPP", "ai");
+            // GMD 帧特征（task 026 并案），PD 模式源变量恒 0
+            addLegacyVar(gSlow, cn + "_integration", b + "INTEGRATION", "ai");
+            addLegacyVar(gSlow, cn + "_abs_integration", b + "ABSOLUTEINTEGRATION", "ai");
+            addLegacyVar(gWave, "Process:wave_ch" + std::to_string(n), b,
+                         "wave_raw", (size_t)legacyWaveNelm);
+        }
+    }
+    // 静态 PV（from 为空，正常推送路径跳过；桥启动后写一次）
+    auto addLegacyStatic = [&](const std::string& pvName, const std::string& value) {
+        Group* g = gSlow ? gSlow : findGroup("fast");
+        if (!g) return;
+        PvEntry e;
+        e.from = "";
+        e.pv = expandPrefix(pvName, env);
+        e.type = "long";
+        g->vars.push_back(e);
+        g_legacyStatic.emplace_back(&g->vars.back(), value);
+    };
+    addLegacyStatic("${P}CARDCOUNT", std::to_string(g_legacyCardModel.size()));
+    for (int x = 1; x <= legacyCards; x++) {
+        auto it = g_legacyCardModel.find(x);
+        addLegacyStatic("${P}CARD" + std::to_string(x),
+                        it != g_legacyCardModel.end() ? it->second : "0");
+    }
+    for (int x = 1; x <= legacyCards; x++)
+        for (int y = 1; y <= legacyCpc; y++) {
+            auto it = g_legacyCh.find((x - 1) * legacyCpc + y);
+            long nspt = it != g_legacyCh.end() ? it->second.downsampleNsPt : 1;
+            addLegacyStatic("${P}CARD" + std::to_string(x) + "CHANNEL" +
+                                 std::to_string(y) + "DOWNSAMPLE",
+                            std::to_string(nspt));
+        }
+    // STARTACQ：1→START / 0→STOP，不复位（record 值即客户端显式状态）
+    {
+        PvEntry e;
+        e.from = "CTRL:startacq";
+        e.pv = expandPrefix("${P}STARTACQ", env);
+        e.type = "ai";
+        g_ctrlAll.push_back(e);
+        CtrlIn in;
+        in.pvIdx = g_ctrlAll.size() - 1;
+        in.kind = CK_STARTACQ;
+        g_ctrlInIdx[e.pv] = g_ctrlIns.size();
+        g_ctrlIns.push_back(in);
+    }
+    // HANDSHAKE：桥 @1Hz 复位 1；客户端写 0 记时间戳（存活检测）
+    {
+        PvEntry e;
+        e.from = "CTRL:handshake";
+        e.pv = expandPrefix("${P}HANDSHAKE", env);
+        e.type = "uchar";
+        g_ctrlAll.push_back(e);
+        g_handshake = &g_ctrlAll.back();
+        CtrlIn in;
+        in.pvIdx = g_ctrlAll.size() - 1;
+        in.kind = CK_HANDSHAKE;
+        g_ctrlInIdx[e.pv] = g_ctrlIns.size();
+        g_ctrlIns.push_back(in);
+    }
+    if (!g_legacyStatic.empty())
+        std::cout << "[epics] legacy: " << g_legacyStatic.size()
+                  << " static PV(s), cards=" << legacyCards
+                  << "x" << legacyCpc << " ch, app-cfg cards="
+                  << g_legacyCardModel.size() << "\n";
 
     // ─── 控制通道（PyDM → 桥 → IPC；桥 → PyDM 状态）──────────
     {
@@ -738,6 +1124,7 @@ int main(int argc, char** argv) {
 
     auto nextDue = std::chrono::steady_clock::now();
     std::chrono::steady_clock::time_point lastIpcRetry = std::chrono::steady_clock::now();
+    std::chrono::steady_clock::time_point lastHandshake{};
 
     // 每个分组独立计时
     std::vector<std::chrono::steady_clock::time_point> due(groups.size(),
@@ -795,6 +1182,24 @@ int main(int argc, char** argv) {
             ctrlPublishStatus("daq_running", running ? "1" : "0");
         }
 
+        // legacy：静态 PV 连接建立后逐个写一次（成功即移出列表）
+        for (size_t i = 0; i < g_legacyStatic.size(); ) {
+            PvEntry* e = g_legacyStatic[i].first;
+            if (e->chan && ca_state(e->chan) == cs_conn &&
+                caPut(*e, g_legacyStatic[i].second)) {
+                std::cout << "[epics] legacy static " << e->pv << " = "
+                          << g_legacyStatic[i].second << "\n";
+                g_legacyStatic.erase(g_legacyStatic.begin() + i);
+            } else {
+                i++;
+            }
+        }
+        // legacy：HANDSHAKE @1Hz 复位 1（客户端每 2s 写 0 报存活）
+        if (g_handshake && now - lastHandshake >= std::chrono::seconds(1)) {
+            lastHandshake = now;
+            caPut(*g_handshake, "1");
+        }
+
         // 各分组按自己的 deadline 推送
         for (size_t gi = 0; gi < groups.size(); gi++) {
             if (now < due[gi]) continue;
@@ -816,6 +1221,11 @@ int main(int argc, char** argv) {
                         e.lastValue = b64;
                         e.hasValue = true;
                     }
+                    continue;
+                }
+                if (e.type == "wave_raw") {
+                    // legacy 波形：重构原始帧（task 025）
+                    pushLegacyFrame(e, status);
                     continue;
                 }
                 std::string val;

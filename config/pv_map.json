@@ -820,5 +820,11 @@
       "vars": [],
       "pv_pattern": "${P}${I}Process:wave_ch{ch}"
     }
+  },
+  "legacy": {
+    "_note": "旧 PV 兼容层（task 025）：外部客户端 ZkcxClient 的 PV 面。record 类型与旧 ZkcxIOC.db 完全一致（全是 waveform + SCAN=Passive，标量 NELM=1）。gen_db.py 按 cards×channels_per_card 展开，桥运行时读同一段。PV 名 = ${P} + CARDx...（不带 ${I}，与旧装置名逐字对齐）。通道号约定 N=(x-1)×channels_per_card+y；N>8 时后端无源变量，PV 恒 0。INTEGRATION/ABSOLUTEINTEGRATION 是 GMD 厂商官方 PV 名（task 026 并案，PD 模式恒 0 轮空）。",
+    "cards": 4,
+    "channels_per_card": 4,
+    "wave_nelm": 1048576
   }
 }

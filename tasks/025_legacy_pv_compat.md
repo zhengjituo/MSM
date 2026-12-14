@@ -72,12 +72,20 @@ aeee824
 5. 重新生成 `msm_pvs.db`、编译、sim 栈（`main_epics/run_sim_stack.sh`）验收：`caget` 旧名有值、`caput STARTACQ 1/0` 起停后端、`caput HANDSHAKE 0` 被复位、重构帧字节符合客户端解析（头参数三段 + 采样点数）
 
 ## TODO
-- [ ] pre.cfg 改前缀
-- [ ] pv_map.json 增 legacy 段
-- [ ] gen_db.py 展开 legacy + 重新生成 msm_pvs.db
-- [ ] main_epics.cpp：caPut 类型 / 别名挂组 / 帧重构 / CK_STARTACQ / HANDSHAKE / 静态写
-- [ ] 编译 + sim 栈验收（caget/caput 全旧名面）
+- [x] pre.cfg 改前缀
+- [x] pv_map.json 增 legacy 段
+- [x] gen_db.py 展开 legacy + 重新生成 msm_pvs.db（357 条记录）
+- [x] main_epics.cpp：caPut 类型 / 别名挂组 / 帧重构 / CK_STARTACQ / HANDSHAKE / 静态写
+- [x] 编译 + sim 栈验收（caget/caput 全旧名面）
 - [ ] README/docs 是否补一句"EPICS 入口保留旧 PV 兼容层"（待定，先不做）
+
+## 验收记录（2026-12-14，sim 栈）
+- 静态：CARDCOUNT=1、CARD1=1073、CARD2/3=0、DOWNSAMPLE=1（1GSa/s→1ns/pt）
+- 特征：CARD1CHANNEL1BUNCHID/MAXVALUE(=Process:ch1_max)/MINVALUE/HIGHVALUE/LOWVALUE/VPP 与新版 PV 一致；INTEGRATION/ABSOLUTEINTEGRATION 存在且恒 0（PD 模式轮空，026 并案）
+- 重构帧（CARD1CHANNEL1，UCHAR）：1152B = 64B 头（magic/包长/板卡 0x10730000/采样率/slot/TrigID/scale-offset-range 三段与真实帧模板逐字节一致、位宽 16、fw=1）+ 512 点大端采样（与 sim 斜坡逐点一致）+ 64B 尾（magic/BunchID/Min/Max/Sum_L/H/Vpp；X/Y/I ch1）
+- 客户端兼容：头 [38:41]/[42:45]/[46:49] 三字节切片读值 = 完整 U32@37/41/45 值（高字节为 0），y 轴换算公式直接可用
+- 命令：caput STARTACQ 0/1 停/起后端（帧计数冻结/恢复）；caput HANDSHAKE 0 后桥 @1Hz 复位 1 并记 "client alive" 时间戳
+- 注：libca 4.14.4 无 DBR_UINT64，BUNCHID 以 DBR_DOUBLE 写入 UINT64 record（≤2^48 无损）
 
 ## 边界 / 不做
 - ch9–16（4 卡）：后端 Process 变量未覆盖，本轮不做
