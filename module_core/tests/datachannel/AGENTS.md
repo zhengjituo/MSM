@@ -23,13 +23,13 @@ cmake -B build
 cmake --build build
 
 # Terminal 1: Beta (consumer) *first*
-./build/dc_beta -f dc_beta.json
+./build/dc_beta dc_beta.json
 
 # Terminal 2: Alpha (producer)
-./build/dc_alpha -f dc_alpha.json
+./build/dc_alpha dc_alpha.json
 ```
 
-Config via `-f <json>`; JSON has `dc_producer`/`dc_consumer` + `gateway` sections.
+Config via positional arg `<json>`; JSON has `dc_producer`/`dc_consumer` + `gateway` sections.
 
 ## Data Channel
 
