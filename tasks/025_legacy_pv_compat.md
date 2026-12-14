@@ -56,6 +56,8 @@ aeee824
 2. `pv_map.json` 增 `legacy` 段：`cards=4`、`channels_per_card=4`、映射约定 **N=(x-1)×4+y**
    - 卡级别名：`CARDxOFFSETX`←`Process:x_pos`、`CARDxOFFSETY`←`y_pos`、`CARDxLIGHT`←`intensity`（4 卡全量生成）
    - 通道级别名：`CARDxCHANNELy{BUNCHID,MAXVALUE,MINVALUE,HIGHVALUE,LOWVALUE,VPP}`←`Process:chN_{bunch_id,max,min,sum_h,sum_l,vpp}`
+   - 通道级别名（GMD 帧特征，026 并案）：`CARDxCHANNELy{INTEGRATION,ABSOLUTEINTEGRATION}`←`Process:chN_{integration,abs_integration}`（命名沿用 GMD 厂商官方 PV 名）
+   - **PV 记录集合 = 特征并集、格式无关**（PD/GMD 同一套 db 记录）；**刷新格式感知**（`frame_format` 见 026）：GMD 模式 MAX/MIN/HIGH/LOW/VPP 无源变量 → 轮空（记录存在、停 0）；PD 模式 INTEGRATION 两个轮空。桥对不存在的变量天然不 caPut
    - 波形：`CARDxCHANNELy`←重构原始帧（见 4）
    - 静态（桥启动写）：`CARDCOUNT`、`CARD1–4`、`CARDxCHANNELyDOWNSAMPLE`×16 ← 读 `config/app_initial_config.json`
    - 命令：`STARTACQ`（1→START / 0→STOP）、`HANDSHAKE`（桥 @1Hz 复位 1 + 记客户端写 0 时间戳）
