@@ -24,7 +24,8 @@ main_webui/build/
 *.dll
 *.pdb
 *.ilk
-!**/*.a  # allow tracked static libs in extern/
+# allow tracked static libs in extern/
+!**/*.a
 
 # External dependencies (user-provided, not committed)
 module_core/extern/epics/

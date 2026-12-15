@@ -116,6 +116,9 @@ bool ConfigImpl::loadFromJsonString(const std::string& json) {
         pv_info_freq_hz = findInt(app, "pvInfoUpdateFreHz", 2);
         run_id = findInt(app, "runId", 234);
         start_storage = findValue(app, "startStorage") == "true";
+        kafka_enabled = findValue(app, "kafkaEnabled") == "true";
+        kafka_broker = findValue(app, "kafkaBroker");
+        kafka_rename_topic = findValue(app, "kafkaRenameTopic");
         frame_size = (size_t)findInt(app, "frameSize", 1152);
         trig_delay_time_fix = findInt(app, "trigDelayTimeFix", 1600);
         ring_size_mb = (size_t)findInt(app, "RingSizeMB", 256);
@@ -338,6 +341,9 @@ bool ConfigImpl::saveToJson(const std::string& path) const {
     f << "        \"pvInfoUpdateFreHz\": " << pv_info_freq_hz << ",\n";
     f << "        \"runId\": " << run_id << ",\n";
     f << "        \"startStorage\": " << (start_storage ? "true" : "false") << ",\n";
+    f << "        \"kafkaEnabled\": " << (kafka_enabled ? "true" : "false") << ",\n";
+    f << "        \"kafkaBroker\": \"" << kafka_broker << "\",\n";
+    f << "        \"kafkaRenameTopic\": \"" << kafka_rename_topic << "\",\n";
     f << "        \"frameSize\": " << frame_size << ",\n";
     f << "        \"trigDelayTimeFix\": " << trig_delay_time_fix << ",\n";
     f << "        \"RingSizeMB\": " << ring_size_mb << ",\n";

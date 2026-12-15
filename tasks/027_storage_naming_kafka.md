@@ -127,10 +127,13 @@ PD 版 `StartStorage`：启动时扫目录，正则 `^<前缀>-B[0-9]+-S([0-9]+)
 ## TODO
 - [x] 027.1 命名对齐（FEL 模式）：config 新键 + module_storage 路径/文件名/B0000/S 续号/777 + runId 自增持久化 + 文档
 - [x] 027.2 实验站模式：桥 STARTACQ=1 一次性读 EXTINFO→RUNMODE→RUNID/PROPOSALID（libca 临时 channel，3s 预算同厂商 caget），EXTINFO≠0 才发 `SETSTORAGERUN` IPC；后端 Controller 收下、下次 Start 一次性消费（extMode 只由 extInfo 决定，同厂商）；Storage 双模式目录分支（实验站无日期目录）；sim 代管外部 PV（msm_ext_run.db，默认 EXTINFO=0）
-- [ ] 027.3 Kafka：移植 KafkaPublisher + librdkafka + 配置 + 完成点触发
+- [x] 027.3 Kafka：移植 KafkaPublisher（kafka_publisher.{h,cpp}）+ librdkafka 1.8.0 静态库入库
+  extern + 配置三键（kafkaEnabled 默认 false / kafkaBroker / kafkaRenameTopic）+ 完成点触发
+  （轮转/停采 rename 成功后发最终完整路径，纯字符串；空文件不发）
 - [ ] 027.4 O_DIRECT：directWrite 开关 + 对齐写（本地 SSD 站）
 - [x] 027.1 sim 栈验收（见下）
 - [x] 027.2 sim 栈验收（见下）
+- [x] 027.3 sim 栈验收（见下；真实 broker 消费核对留现场）
 
 ## 验收记录（027.1，2026-12-14，sim 栈双卡 8ch）
 - 目录：`/mnt/localssd/fel2/diagData/raw/PD/20261214/r00148`（厂商 FEL2 格式 ✓）
@@ -165,3 +168,26 @@ PD 版 `StartStorage`：启动时扫目录，正则 `^<前缀>-B[0-9]+-S([0-9]+)
   run_epics.sh 存在才 `-d` 加载；现场这些 PV 来自外部 IOC，sim 无外部 IOC 故本地代管。
 - 注意：softIoc `-d` 一次只吃一个文件，多 db 要重复 `-d`；msm_ext_run.db 的 DESC 不能带 `)` 且 <40 字符（db 解析器限制）。
 - 测试数据（fel2 r00152-156 + ses_tap/amo_col p000042）已清
+
+## 验收记录（027.3，2026-12-15，sim 栈双卡 8ch，假 broker 127.0.0.1:19092）
+- 默认关：kafkaEnabled 缺省/false → 全程无 Kafka 痕迹（0 条日志、无 publisher 线程）✓
+- 启用链路：进程启动时 init 分发携带 Kafka 三键 → `[Storage] Kafka publisher started,
+  broker=… topic=test-bin2hdf5`；publisher 进程生命周期创建一次（start 链的
+  Storage-only Configure 不带 Kafka 键，不影响）✓
+- 轮转点：每文件 512MB 轮转 rename 成功后 enqueue，载荷 = 重命名后最终完整路径
+  （纯字符串，同厂商），12s 内 24 条（8ch×3）✓
+- 停采点：caput STARTACQ 0 → closeFiles rename 成功后 enqueue，+8 条（整栈 32 = 24+8）✓
+- 空文件不发：判据 bytesWritten>0（与 rename 同判据，空文件 remove 不完成不通知）✓
+- 不阻塞写盘：publish 入队即返回（异步队列 + 独立 producer 线程），轮转节奏不受影响 ✓
+- 优雅退出：~ModuleStorage 里 stop(true) drain 队列 + flush 上限 3s（同厂商）；
+  退出日志 `publisher thread stopped` ✓；run_sim_stack stop 宽限 2s→12s（kafka 排水需要）
+- 真实 broker 消费核对：本机无 docker/broker，**留现场**（GMD 10.25.74.11:9094 / test-bin2hdf5）
+- 修复（验收中发现，**既有 bug**，与 kafka 无关）：main_simsrc CLI 线程用阻塞
+  `std::getline(std::cin)` 读 FIFO（`0<>` 打开自身持有写端、永不 EOF）→ `cli.join()`
+  永久卡死，后端收到 TERM 永不退出（历史 stop 日志里的 `killed stray` 即此）。
+  改 poll 200ms 超时逐字符读 + 循环检查 g_stop（与 main_hwdaq CLI 同模式），
+  TERM 后 ~4-8s 干净退出（含 kafka 排水）。
+- 库依赖记录：厂商 librdkafka.a 为全特性构建（zlib/SSL/LZ4/SASL/zstd/bz2 编译选项），
+  静态链 .a + 系统 .so（CMake find_library 缺任一 FATAL_ERROR 提示）；
+  C++ 绑定 librdkafka++.a 需与 librdkafka.a 配套（先绑定后核心）。
+- 测试数据（fel2 r00157-164）已清；pending 恢复 kafkaEnabled=false / startStorage=false

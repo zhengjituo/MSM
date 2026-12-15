@@ -8,7 +8,10 @@
 #include <array>
 #include <vector>
 #include <cstdio>
+#include <memory>
 #include <mutex>
+
+class KafkaPublisher;   // task 027.3，kafka_publisher.h（vendor 移植）
 
 class ModuleStorage : public msm::Module {
 public:
@@ -49,6 +52,7 @@ private:
     int resumeSequence(int ch) const;
     void ensureDir(const std::string& path) const;
     uint64_t parseBunchID(const uint8_t* frame, size_t flen) const;
+    void publishCompleted(const std::string& finalPath);   // task 027.3：完成点 Kafka 通知
 
     UserCircularBuffer* saveRing_ = nullptr;
     std::vector<int> physChannels_;
@@ -69,6 +73,10 @@ private:
     int extInfo_ = 0;
     int runMode_ = 0;
     std::string proposalId_;
+    // Kafka 文件完成通知（task 027.3，同厂商）：enabled 且 broker/topic 非空才创建；
+    // 进程启动时创建一次，完成点（轮转/停采 rename 成功后）发最终完整路径
+    std::unique_ptr<KafkaPublisher> kafka_;
+    std::string kafkaTopic_;
 
     // Per-channel state
     struct ChFile {

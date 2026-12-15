@@ -90,6 +90,10 @@ struct ConfigImpl {
     int pv_info_freq_hz = 2;
     int run_id = 234;
     bool start_storage = false;
+    // Kafka 文件完成通知（task 027.3，同厂商键名）；我方默认关
+    bool kafka_enabled = false;
+    std::string kafka_broker;
+    std::string kafka_rename_topic;
 
     int slot = 0;
     size_t frame_size = 0;

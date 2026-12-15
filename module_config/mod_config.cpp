@@ -149,6 +149,10 @@ void ConfigModule::onDistribute(bool isInit) {
                 if (ch.runEnable)
                     cardSlots += (cardSlots.empty() ? "" : ",") + std::to_string(card.slot);
         storMsg.data.set("CardSlots", cardSlots);
+        // Kafka 文件完成通知（task 027.3，同厂商键名）
+        storMsg.data.set("KafkaEnabled", config_.kafka_enabled);
+        storMsg.data.set("KafkaBroker", config_.kafka_broker);
+        storMsg.data.set("KafkaRenameTopic", config_.kafka_rename_topic);
         msm::MessageBus::instance().send(storMsg);
     }
 
@@ -228,6 +232,9 @@ void ConfigModule::onSetParam(const std::string& pathVal) {
     else if (path == "/max_save_size_mb") config_.max_save_size_mb = std::stoi(val);
     else if (path == "/trig_delay_time_fix") config_.trig_delay_time_fix = std::stoi(val);
     else if (path == "/auto_acq_on_start") config_.auto_acq_on_start = (val == "1" || val == "true");
+    else if (path == "/kafka_enabled") config_.kafka_enabled = (val == "1" || val == "true");
+    else if (path == "/kafka_broker") config_.kafka_broker = val;
+    else if (path == "/kafka_rename_topic") config_.kafka_rename_topic = val;
     else {
         std::cerr << "[ConfigModule] unknown path " << path << "\n";
         return;
@@ -244,6 +251,9 @@ void ConfigModule::onGetParam(const std::string& path) {
     else if (path == "/file_name") val = config_.file_name;
     else if (path == "/run_id") val = std::to_string(config_.run_id);
     else if (path == "/n_cards") val = std::to_string(config_.cards.size());
+    else if (path == "/kafka_enabled") val = config_.kafka_enabled ? "true" : "false";
+    else if (path == "/kafka_broker") val = config_.kafka_broker;
+    else if (path == "/kafka_rename_topic") val = config_.kafka_rename_topic;
     else val = "unknown";
 
     std::cout << "[ConfigModule] " << path << " = " << val << "\n";

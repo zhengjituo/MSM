@@ -101,8 +101,10 @@ do_stop() {
         local p; p="$(cat "$f" 2>/dev/null)"
         if [ -n "$p" ] && kill -0 "$p" 2>/dev/null; then
             # backend 走 graceful 更稳；不行再 KILL
+            # 宽限 12s：backend 优雅退出 = 环排空 + kafka 排水（flush 上限 3s，
+            # broker 不可达时打满），快退的进程循环立即 break，不受影响
             kill -TERM "$p" 2>/dev/null
-            for _ in $(seq 1 20); do
+            for _ in $(seq 1 120); do
                 kill -0 "$p" 2>/dev/null || break
                 sleep 0.1
             done

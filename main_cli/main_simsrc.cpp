@@ -6,10 +6,13 @@
 #include "module_process.h"
 #include "module_storage.h"
 #include <iostream>
+#include <cstdio>
 #include <thread>
 #include <chrono>
 #include <functional>
 #include <csignal>
+#include <poll.h>
+#include <unistd.h>
 #include <atomic>
 #include <memory>
 #include <fstream>
@@ -317,17 +320,29 @@ int main() {
 
     std::thread cli([&]() {
         std::string line;
-        while (!g_stop.load() && std::getline(std::cin, line)) {
-            if (line.empty()) continue;
-            if (line == "quit" || line == "exit") {
+        while (!g_stop.load()) {
+            // stdin 是 FIFO（run_sim_stack 以 0<> 打开）：阻塞 read 永不返回
+            // （自身持有写端，无 EOF），cli.join() 会卡死退出——
+            // poll 200ms 超时逐字符读，循环条件每 200ms 检查一次退出标志
+            pollfd pfd{STDIN_FILENO, POLLIN, 0};
+            int prc = poll(&pfd, 1, 200);
+            if (prc < 0 && errno == EINTR) continue;
+            if (prc <= 0) continue;
+            char c;
+            ssize_t n = read(STDIN_FILENO, &c, 1);
+            if (n <= 0) break;
+            if (c != '\n') { line += c; continue; }
+            std::string cur = std::move(line);
+            if (cur.empty()) continue;
+            if (cur == "quit" || cur == "exit") {
                 g_stop.store(true);
                 break;
             }
-            if (line == "start") {
+            if (cur == "start") {
                 if (g_startFn) g_startFn();
                 continue;
             }
-            if (line == "stop") {
+            if (cur == "stop") {
                 send("Stop >> -@ DAQModule");
                 std::this_thread::sleep_for(std::chrono::milliseconds(500));
                 send("Stop >> -@ Process");
@@ -338,22 +353,22 @@ int main() {
                 printStatus(sim, process, storage);
                 continue;
             }
-            if (line == "enablesave") {
+            if (cur == "enablesave") {
                 send("EnableSave >> -@ Storage");
                 send("EnableSave >> -@ Process");
                 continue;
             }
-            if (line == "disablesave") {
+            if (cur == "disablesave") {
                 send("DisableSave >> -@ Storage");
                 send("DisableSave >> -@ Process");
                 continue;
             }
-            if (line == "status") {
+            if (cur == "status") {
                 printStatus(sim, process, storage);
                 continue;
             }
-            std::cout << "[main] Sending: " << line << std::endl;
-            send(line);
+            std::cout << "[main] Sending: " << cur << std::endl;
+            send(cur);
         }
     });
 

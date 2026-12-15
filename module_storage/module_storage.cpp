@@ -1,4 +1,5 @@
 #include "module_storage.h"
+#include "kafka_publisher.h"
 #include "MessageBus.h"
 #include <iostream>
 #include <fstream>
@@ -42,6 +43,7 @@ ModuleStorage::ModuleStorage(UserCircularBuffer* saveRing,
 
 ModuleStorage::~ModuleStorage() {
     closeFiles();
+    if (kafka_) kafka_->stop(true);   // 排空队列再退（同厂商：关闭时不丢已排队事件）
 }
 
 int64_t ModuleStorage::getConsumedFrames(int ch) const {
@@ -88,6 +90,30 @@ void ModuleStorage::onConfigure(const msm::Json& data) {
     if (data.contains("ExtInfo"))    extInfo_ = data.getInt("ExtInfo");
     if (data.contains("RunMode"))    runMode_ = data.getInt("RunMode");
     if (data.contains("ProposalId")) proposalId_ = data.get("ProposalId");
+    // task 027.3：Kafka 文件完成通知（同厂商闸门 kafkaEnabled && broker 非空）；
+    // 只在携带 Kafka 键的 Configure（进程启动分发）里处理，start 链的
+    // Storage-only Configure 不带这些键，publisher 进程内保持
+    if (data.contains("KafkaEnabled") || data.contains("KafkaBroker") ||
+        data.contains("KafkaRenameTopic")) {
+        bool en = data.getBool("KafkaEnabled");
+        std::string broker = data.get("KafkaBroker");
+        kafkaTopic_ = data.get("KafkaRenameTopic");
+        if (en && !broker.empty() && !kafkaTopic_.empty()) {
+            if (!kafka_) {
+                try {
+                    kafka_ = std::make_unique<KafkaPublisher>(broker);
+                    std::cout << "[Storage] Kafka publisher started, broker=" << broker
+                              << " topic=" << kafkaTopic_ << "\n";
+                } catch (const std::exception& e) {
+                    std::cerr << "[Storage] Kafka publisher create failed: " << e.what() << "\n";
+                }
+            }
+        } else if (kafka_) {
+            kafka_.reset();
+        } else if (en) {
+            std::cerr << "[Storage] kafkaEnabled 但 broker/topic 为空，Kafka 关闭\n";
+        }
+    }
     size_t need = (size_t)nCh_ * batchSize_ * frameSize_;
     if (readBuf_.size() < need)
         readBuf_.resize(need);
@@ -365,6 +391,18 @@ void ModuleStorage::onStatus(msm::Message& response) {
     }
 }
 
+void ModuleStorage::publishCompleted(const std::string& finalPath) {
+    // task 027.3：完成点（rename 成功后）发最终完整路径，载荷纯字符串（同厂商）；
+    // Kafka 未启用时 kafka_ 为空，直接 no-op
+    if (!kafka_) return;
+    if (kafka_->publish_msg(kafkaTopic_, finalPath))
+        std::cout << "[Storage] kafka event enqueued (topic=" << kafkaTopic_ << ") "
+                  << finalPath << "\n";
+    else
+        std::cerr << "[Storage] kafka event enqueue FAILED (topic=" << kafkaTopic_
+                  << ") " << finalPath << "\n";
+}
+
 void ModuleStorage::closeFiles() {
     for (int i = 0; i < MAX_CH; i++) {
         auto& f = files_[i];
@@ -378,9 +416,10 @@ void ModuleStorage::closeFiles() {
             std::string tmpPath = buildTempPath(ch, f.sequence);
             std::string finalPath = buildFinalPath(ch, f.sequence,
                 f.hasFirstBunch ? f.firstBunchID : 0);
-            if (rename(tmpPath.c_str(), finalPath.c_str()) == 0)
+            if (rename(tmpPath.c_str(), finalPath.c_str()) == 0) {
                 std::cout << "[Storage] -> " << finalPath << "\n";
-            else
+                publishCompleted(finalPath);   // 时机不变量：文件写完+关闭+改名后
+            } else
                 std::cerr << "[Storage] rename failed: " << strerror(errno) << "\n";
         } else {
             std::string tmpPath = buildTempPath(ch, f.sequence);
@@ -403,9 +442,10 @@ void ModuleStorage::rotateFile(int ch) {
     std::string finalPath = buildFinalPath(ch, f.sequence,
         f.hasFirstBunch ? f.firstBunchID : 0);
     if (f.bytesWritten > 0) {   // 每文件量（轮转清零），非会话累计
-        if (rename(tmpPath.c_str(), finalPath.c_str()) == 0)
+        if (rename(tmpPath.c_str(), finalPath.c_str()) == 0) {
             std::cout << "[Storage] Rotate -> " << finalPath << "\n";
-        else
+            publishCompleted(finalPath);   // 时机不变量：文件写完+关闭+改名后
+        } else
             std::cerr << "[Storage] rename failed: " << strerror(errno) << "\n";
     } else {
         remove(tmpPath.c_str());

@@ -25,6 +25,21 @@
 - S 号跨重启续号（启动扫目录 max(S)+1）；目录 777 / 文件 666（同厂商，异用户可读）
 - 完整规则与厂商取证见 `tasks/027_storage_naming_kafka.md`
 
+## 文件完成通知（Kafka，task 027.3）
+
+- 开关 `app_config.kafkaEnabled`（缺省 **false**），另有 `kafkaBroker` / `kafkaRenameTopic`，
+  键名与厂商一致；进程启动时读取一次（publisher 进程生命周期创建，同厂商）
+- 时机不变量：**文件写完 + 关闭 + 改名成功之后**（轮转/停采两个完成点）；
+  空文件不发（与厂商一致：空文件不完成、不通知）
+- 载荷 = 最终完整路径（纯字符串），topic = `kafkaRenameTopic`
+- 实现为厂商 `KafkaPublisher` 移植（`kafka_publisher.{h,cpp}`，去掉未用的 nlohmann 依赖）：
+  异步队列 + 独立 producer 线程，`publish` 入队即返回，**不阻塞写盘路径**；
+  发送失败记日志（可开本地备份）；进程退出时 drain 队列（flush 上限 3s）
+- librdkafka 1.8.0 静态库入库 `module_core/extern/`（厂商 3rd_library 自带构建，
+  运行依赖 zlib/OpenSSL/LZ4/SASL/zstd/bz2 由系统提供）
+- 现场部署时置 `kafkaEnabled=true` 并填 broker/topic（GMD 现场值见任务文件）；
+  本机 sim 无 broker，验收只到 enqueue + 退出排水，消费核对在现场做
+
 ## 保存开关与 Process 联动
 
 - `EnableSave` / `DisableSave`（CLI `enablesave`/`disablesave`、IPC 同名命令）同时发给

@@ -164,6 +164,9 @@
         "pvInfoUpdateFreHz": 2,
         "runId": 147,
         "startStorage": false,
+        "kafkaEnabled": false,
+        "kafkaBroker": "",
+        "kafkaRenameTopic": "",
         "trigDelayTimeFix": 450,
         "RingSizeMB": 256
     }
