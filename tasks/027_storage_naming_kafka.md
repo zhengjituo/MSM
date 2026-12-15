@@ -116,9 +116,10 @@ PD 版 `StartStorage`：启动时扫目录，正则 `^<前缀>-B[0-9]+-S([0-9]+)
 1. **PV 由桥读**：STARTACQ=1 时桥一次性 ca_get（EXTINFO→RUNMODE→RUNID/PROPOSALID），
    解析结果随 START 下发后端；后端不碰 CA
 2. **kafkaEnabled 默认 false**（我方默认关；GMD 现场部署配置里改 true）
-3. **777 跟厂商**（027.1 一行 chmod 做掉）；**O_DIRECT 单列一步**（027.4）：配置开关
-   `directWrite`（默认 false），本地 SSD 站开启；NFS 客户端忽略 O_DIRECT 不开；
-   对齐条件我方天然满足（saveRing 拷进自有 buffer，buffer 对齐 + 批量长凑 512 倍数 + 尾部 pad）
+3. **777 跟厂商**（027.1 一行 chmod 做掉）；~~O_DIRECT 单列一步（027.4）~~
+   **2026-12-15 改判放弃**（见 TODO）：厂商没用、客户无要求；数据面已有 ring2 大缓存
+   （512MB/通道）+ stdio 缓冲 + 关闭时 fsync 保完整，本地 SSD + page cache 够用；
+   NFS 客户端 O_DIRECT 被内核忽略/不支持，零收益，对齐 I/O 纯增复杂
 4. **h5 本期不做**（现场全是 .dat；HDF5 依赖后面再说）
 5. **FEL runId 跟厂商**：每次 START 自增 +1 并回写 runtime config 持久化
 6. **旧命名参数直接换**（不留兼容读）：删 felName/systemName/deviceName/expNo/runSerial，
@@ -130,7 +131,10 @@ PD 版 `StartStorage`：启动时扫目录，正则 `^<前缀>-B[0-9]+-S([0-9]+)
 - [x] 027.3 Kafka：移植 KafkaPublisher（kafka_publisher.{h,cpp}）+ librdkafka 1.8.0 静态库入库
   extern + 配置三键（kafkaEnabled 默认 false / kafkaBroker / kafkaRenameTopic）+ 完成点触发
   （轮转/停采 rename 成功后发最终完整路径，纯字符串；空文件不发）
-- [ ] 027.4 O_DIRECT：directWrite 开关 + 对齐写（本地 SSD 站）
+- [x] 027.4 O_DIRECT：**放弃**（2026-12-15，用户拍板）。当初为本地 SSD 提的优化项，
+  但：①厂商没用、客户无此要求；②数据面已有 ring2 大缓存（512MB/通道）+ stdio 缓冲，
+  文件完整性靠关闭时 fsync，不依赖 O_DIRECT；③存网络 NFS 时客户端忽略/不支持 O_DIRECT，
+  零收益；④对齐 buffer/长度/偏移 + 弃用 FILE* 纯增复杂度和测试面。代码零改动（从未实现）
 - [x] 027.1 sim 栈验收（见下）
 - [x] 027.2 sim 栈验收（见下）
 - [x] 027.3 sim 栈验收（见下；真实 broker 消费核对留现场）
