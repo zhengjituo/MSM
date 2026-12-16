@@ -115,7 +115,7 @@ fi
 
 echo
 echo "[run_epics] ready. verify:"
-echo "  $EPICS_BASE/bin/linux-x86_64/caget ${P}${I}Process:ch1_frames"
+echo "  $EPICS_BASE/bin/linux-x86_64/caget ${P}CARDCOUNT ${P}CARD1CHANNEL1MAXVALUE"
 
 wait $EPICS_PID || rc=$?
 rc=${rc:-0}

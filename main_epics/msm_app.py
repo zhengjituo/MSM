@@ -6,7 +6,7 @@
     backend ──IPC── msm_epics(桥) ──CA── 本程序
 
 - 本程序不连 /tmp/msm_daq.sock：IPCServer 是单连接，桥常驻占用，第二个
-  客户端连不进去。控制命令因此走 PV，由桥转发（见 pv_map.json 的 control）。
+  客户端连不进去。控制命令因此走现场 PV（STARTACQ/CARDRUN/CARDCONFIG，见 pv_map.json 的 site/config）。
 - config 编辑是纯文件操作（app_pending_config.json），由 msm_cli_config 完成，
   不需要 backend，也不需要 IPC。
 - backend 由本程序 fork（和 webui 的 ▶ Run 一样），■ Quit 时回收。
@@ -111,7 +111,16 @@ class Pvs:
             v = self._pv(name).get(timeout=0.0)
         except Exception:
             return default
-        return default if v is None else v
+        if v is None:
+            return default
+        # waveform 记录（NELM=1）读回可能是单元素数组 → 取首元素
+        if hasattr(v, "__len__") and not isinstance(v, str):
+            try:
+                if len(v) > 0:
+                    v = v[0]
+            except Exception:
+                pass
+        return v
 
     def get_str(self, name, default=""):
         try:
@@ -479,6 +488,8 @@ class ControlBar(QWidget):
         self.lbl_fps.setText("%d fps" % self._fps())
 
     def _fps(self):
+        if not self.ctl.get("fps_source"):
+            return 0
         v = self.pvs.get(self.ctl["fps_source"], None)
         if v is None:
             return 0
@@ -509,7 +520,6 @@ class ControlBar(QWidget):
         self.refresh()
 
     def on_quit(self):
-        self.pvs.put(self.ctl["quit"], 1)
         child = self.child
         if child is None:
             return
@@ -528,7 +538,10 @@ class ControlBar(QWidget):
 
     def on_save_toggled(self, on):
         self._save_touched = time.time()
-        self.pvs.put(self.ctl["save_enable"], 1 if on else 0)
+        # 保存开关走现场 CARDCONFIG 协议（全局 startStorage）
+        cfg = "CARDINDEX:1;CHANNEL:1;SAVE:%d;" % (1 if on else 0)
+        self.pvs.put(self.ctl["cardconfig"], cfg)
+        self.pvs.put(self.ctl["cardconfigchange"], 1)
 
     def on_wave_toggled(self, on):
         if not self.display:
@@ -558,18 +571,20 @@ def build():
 
     app = PyDMApplication(use_main_window=False)
 
-    ctl_raw = cfg.get("control", {})
-    ctl = {}
-    for item in ctl_raw.get("commands", []):
-        name = item.get("cmd", "").lower()
-        ctl[name] = expand(item["pv"], env)
-    ctl["save_enable"] = expand(ctl_raw.get("save_pv", {}).get("pv", ""), env)
-    ctl["frame_index"] = expand(ctl_raw.get("frame_index_pv", {}).get("pv", ""), env)
-    st = ctl_raw.get("status", {})
-    ctl["backend_alive"] = expand(st.get("backend_alive", ""), env)
-    ctl["daq_running"] = expand(st.get("daq_running", ""), env)
-    ctl["resp"] = expand(st.get("resp", ""), env)
-    ctl["fps_source"] = expand("${P}${I}DAQ:ch1_frames", env)
+    # 控制面 = 现场 PV（task 028）：STARTACQ=1 启动 / 0 停止；CARDRUN1 运行指示；
+    # HANDSHAKE（桥 @1Hz 写 1）作存活指示；保存开关走 CARDCONFIG 协议（SAVE 键）；
+    # 启动/停止由本程序 fork 的 backend 子进程接管（on_run/on_quit）。
+    P = env["P"]
+    ctl = {
+        "start": P + "STARTACQ",
+        "stop": P + "STARTACQ",
+        "save_enable": P + "CARD1CHANNEL1SAVE",
+        "cardconfig": P + "CARDCONFIG",
+        "cardconfigchange": P + "CARDCONFIGCHANGE",
+        "backend_alive": P + "HANDSHAKE",
+        "daq_running": P + "CARDRUN1",
+        "fps_source": None,
+    }
 
     pvs = Pvs()
     bar = ControlBar(pvs, ctl)
@@ -580,23 +595,6 @@ def build():
     display = Display(ui_filename=UI_FILE,
                       macros={"P": env["P"], "I": env["I"]})
     bar.display = display
-
-    # Frame Index + Set（.ui 里是普通 Qt 控件，逻辑在这里接）
-    edit = display.findChild(QLineEdit, "editFrameIndex")
-    btn = display.findChild(QPushButton, "btnSetFrameIndex")
-    if edit is not None and btn is not None:
-        def set_index():
-            txt = edit.text().strip()
-            if not txt:
-                return
-            try:
-                idx = int(txt)
-            except ValueError:
-                QMessageBox.warning(None, "Frame Index", "请输入整数")
-                return
-            pvs.put(ctl["frame_index"], idx)
-        btn.clicked.connect(set_index)
-        edit.returnPressed.connect(set_index)
 
     win = QMainWindow()
     win.setWindowTitle("MSM DAQ")

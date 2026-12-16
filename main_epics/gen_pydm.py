@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """从 config/pv_map.json 生成 PyDM 界面（.ui）。
 
-布局对齐 main_webui/web/msm_daq_hw.html：
-    - 顶部全局状态：batch 号、frame index
-    - 每个卡一个 tab（QTabWidget）
-        · 帧数表：CH | DAQ | Process | Storage(consumed)（仅本卡通道）
-        · 特征表：trig_id / bunch_id / min / max / sum_l / sum_h / vpp
-        · 波形区：2×2 网格（与 webui 的 grid-template-columns:1fr 1fr 一致）
+PV 面 = 现场用法（task 028，GMD∪PD 全集）：每卡一个 tab，
+        · 特征表：CARD{x}CHANNEL{y}{BUNCHID,MAXVALUE,MINVALUE,HIGHVALUE,
+          LOWVALUE,VPP,INTEGRATION,ABSOLUTEINTEGRATION}（8 项全集）
+        · 波形区：2×2 网格，绑 CARD{x}CHANNEL{y}（重构原始帧，UCHAR）
 
 设计原则同 gen_db.py：pv_map.json 是唯一真源，本脚本只是派生物。
 
@@ -33,7 +31,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DEFAULT_MAP = os.path.join(ROOT, "config", "pv_map.json")
 
-FEATURES = ["trig_id", "bunch_id", "min", "max", "sum_l", "sum_h", "vpp"]
+# 特征表（8 项全集，task 028）：PV 后缀 → 显示名
+FEATURES = [
+    ("BUNCHID", "bunch_id"),
+    ("MAXVALUE", "max"),
+    ("MINVALUE", "min"),
+    ("HIGHVALUE", "sum_h"),
+    ("LOWVALUE", "sum_l"),
+    ("VPP", "vpp"),
+    ("INTEGRATION", "integration"),
+    ("ABSOLUTEINTEGRATION", "abs_integration"),
+]
 
 
 # ───────────────────────── XML 小工具 ─────────────────────────
@@ -52,27 +60,11 @@ def prop(widget, name, tag, value):
     return p
 
 
-def prop_size(widget, name, w, h):
-    p = ET.SubElement(widget, "property", {"name": name})
-    s = ET.SubElement(p, "size")
-    ET.SubElement(s, "width").text = str(w)
-    ET.SubElement(s, "height").text = str(h)
-    return p
-
-
 def prop_rect(widget, name, x, y, w, h):
     p = ET.SubElement(widget, "property", {"name": name})
     r = ET.SubElement(p, "rect")
     for tag, val in (("x", x), ("y", y), ("width", w), ("height", h)):
         ET.SubElement(r, tag).text = str(val)
-    return p
-
-
-def prop_stringlist(widget, name, values):
-    p = ET.SubElement(widget, "property", {"name": name})
-    sl = ET.SubElement(p, "stringlist")
-    for v in values:
-        ET.SubElement(sl, "string").text = v
     return p
 
 
@@ -98,13 +90,12 @@ def add_to_grid(grid, row, col, cls, name, **props):
     return w
 
 
-def pv_or_none(varmap, key):
-    pv = varmap.get(key)
-    return ("cstring", f"ca://{pv}") if pv else None
+def chan_pv(prefix, card_no, ch_no, suffix=""):
+    return "ca://%sCARD%dCHANNEL%d%s" % (prefix, card_no, ch_no, suffix)
 
 
 # ───────────────────────── 单卡页面 ─────────────────────────
-def build_card_page(tabs, card_no, channels, varmap, wave_pattern):
+def build_card_page(tabs, card_no, channels, pv_prefix):
     page = ET.SubElement(tabs, "widget",
                           {"class": "QWidget", "name": f"tabCard{card_no}"})
     attr = ET.SubElement(page, "attribute", {"name": "title"})
@@ -117,53 +108,7 @@ def build_card_page(tabs, card_no, channels, varmap, wave_pattern):
     vbox = ET.SubElement(page, "layout",
                          {"class": "QVBoxLayout", "name": f"cardLayout{card_no}"})
 
-    # ── 帧数表 ──
-    fr_item = ET.SubElement(vbox, "item")
-    fr = ET.SubElement(fr_item, "widget",
-                       {"class": "QWidget", "name": f"framePanel{card_no}"})
-    fg = ET.SubElement(fr, "layout",
-                       {"class": "QGridLayout", "name": f"frameGrid{card_no}"})
-
-    # 列顺序对齐 webui：Ch | DAQ | Process | Batches | Consumed | 丢帧
-    # （Consumed = 实际过 storage 阶段的帧数：仅保存启用时计数。
-    #   不存时 process 不喂 ring2（a707931 省无效拷贝），Consumed=0 是预期，
-    #   process 阶段消费看 Process 列；显示名不用模块名 Storage，
-    #   避免误解为"已存盘帧数"；丢帧 = ring 溢出丢批次数，>0 即有数据丢失）
-    consumed_tip = ("实际过 storage 阶段的帧数：仅保存启用时计数。"
-                    "不存时 =0（process 不喂数据到 storage 阶段，省无效拷贝），"
-                    "process 阶段消费看 Process 列")
-    for c, h in enumerate(["CH", "DAQ", "Process", "Batches", "Consumed", "丢帧", "上游丢"]):
-        w = add_to_grid(fg, 0, 0 + c, "QLabel", f"hdr_frame_{card_no}_{c}",
-                        text=("string", h))
-        if h == "Consumed":
-            prop(w, "toolTip", "string", consumed_tip)
-        if h == "丢帧":
-            prop(w, "toolTip", "string",
-                 "本端 ring 满丢弃事件数。>0 = 消费跟不上生产")
-        if h == "上游丢":
-            prop(w, "toolTip", "string",
-                 "上游（卡/SDK 侧）丢失帧数，由 bunch_id 间隙推断（SDK 无计数器）。"
-                 ">0 = 数据在进 ring 之前已丢")
-    for r, ch in enumerate(channels, start=1):
-        add_to_grid(fg, r, 0, "QLabel", f"lbl_frame_ch{ch}", text=("string", f"CH{ch}"))
-        for c, (label, pattern) in enumerate(
-                [("daq", "DAQ:ch%d_frames"),
-                 ("proc", "Process:ch%d_frames"),
-                 ("batches", "Process:ch%d_batches"),
-                 ("stor", "Storage:ch%d_consumed_frames"),
-                 ("ovf", "DAQ:ch%d_overflow"),
-                 ("updrop", "DAQ:ch%d_sdk_drops")], start=1):
-            addr = pv_or_none(varmap, pattern % ch)
-            name = f"lbl_{label}_ch{ch}"
-            if addr:
-                add_to_grid(fg, r, c, "PyDMLabel", name, channel=addr)
-            else:
-                add_to_grid(fg, r, c, "QLabel", name, text=("string", "-"))
-
-    # ── 特征表 ──
-    # Index/Set 不放在卡内：frame_index 是全局变量（batch 相位对齐对所有卡
-    # 同义），webui 也只有一个全局入口；放每卡里会出现多个同名控件且只连
-    # 上第一个。挪到顶部状态栏（build() 里），与 webui 的 batch #N idx=M 一致。
+    # ── 特征表（8 项全集）──
     ft_item = ET.SubElement(vbox, "item")
     ft = ET.SubElement(ft_item, "widget",
                        {"class": "QWidget", "name": f"featPanel{card_no}"})
@@ -178,18 +123,16 @@ def build_card_page(tabs, card_no, channels, varmap, wave_pattern):
                 text=("string", "field"))
     for c, ch in enumerate(channels, start=1):
         add_to_grid(tg, 0, c, "QLabel", f"hdr_feat_ch{ch}", text=("string", f"CH{ch}"))
-    for r, key in enumerate(FEATURES, start=1):
-        add_to_grid(tg, r, 0, "QLabel", f"lbl_name_{key}_{card_no}",
-                    text=("string", key))
+    for r, (suff, label) in enumerate(FEATURES, start=1):
+        add_to_grid(tg, r, 0, "QLabel", f"lbl_name_{label}_{card_no}",
+                    text=("string", label))
         for c, ch in enumerate(channels, start=1):
-            addr = pv_or_none(varmap, f"Process:ch{ch}_{key}")
-            name = f"lbl_ch{ch}_{key}"
-            if addr:
-                add_to_grid(tg, r, c, "PyDMLabel", name, channel=addr)
-            else:
-                add_to_grid(tg, r, c, "QLabel", name, text=("string", "-"))
+            address = chan_pv(pv_prefix, card_no, ch, suff)
+            add_to_grid(tg, r, c, "PyDMLabel",
+                        f"lbl_ch{ch}_{label}",
+                        channel=("cstring", address))
 
-    # ── 波形区：2×2（对齐 webui 的 1fr 1fr）──
+    # ── 波形区：2×2 ──
     wv_item = ET.SubElement(vbox, "item")
     wv = ET.SubElement(wv_item, "widget",
                        {"class": "QWidget", "name": f"wavePanel{card_no}"})
@@ -201,43 +144,51 @@ def build_card_page(tabs, card_no, channels, varmap, wave_pattern):
         item = ET.SubElement(wg, "item", {"row": str(row), "column": str(col)})
         plot = make_widget("PyDMWaveformPlot", f"waveView_ch{ch}")
         prop(plot, "title", "string", f"Waveform CH{ch}")
-        prop_size(plot, "minimumSize", 0, 190)
+        p = ET.SubElement(plot, "property", {"name": "minimumSize"})
+        s = ET.SubElement(p, "size")
+        ET.SubElement(s, "width").text = "0"
+        ET.SubElement(s, "height").text = "190"
         curve = json.dumps({
-            "y_channel": "ca://" + wave_pattern.replace("{ch}", str(ch)),
+            "y_channel": chan_pv(pv_prefix, card_no, ch),
             "x_channel": None,
             "name": f"CH{ch}",
             "plot_style": "Line",
         })
-        prop_stringlist(plot, "curves", [curve])
+        pl = ET.SubElement(plot, "property", {"name": "curves"})
+        sl = ET.SubElement(pl, "stringlist")
+        ET.SubElement(sl, "string").text = curve
         item.append(plot)
 
 
 # ───────────────────────── 构建 ─────────────────────────
-def derive_nchannels(cfg):
-    """从 pv_map 推导总通道数（Process:chN_frames 与 wave channels 的最大值）。
+def derive_layout(cfg, config_path=None):
+    """推导 (总通道数, 每卡通道数)：
+    优先读实际配置（pending 存在用 pending，否则 initial）：数 1073 卡的通道；
+    读不到再退回 pv_map.site 的全集（cards×channels_per_card）。"""
+    cpc = int(cfg.get("site", {}).get("channels_per_card", 4))
+    if config_path:
+        try:
+            with open(config_path, encoding="utf-8") as f:
+                cc = json.load(f)
+            seen = {}
+            for key, card in cc.get("DaqParameter", {}).get("Cards", {}).items():
+                chs = card.get("Channels")
+                if not isinstance(chs, dict):
+                    continue
+                idx = int(card.get("CardIndex", 0))
+                seen[idx] = max(seen.get(idx, 0), len(chs))
+            if seen:
+                cards = max(seen)
+                cpc2 = max(seen.values())
+                return cards * cpc2, cpc2
+        except (OSError, ValueError, KeyError):
+            pass
+    site = cfg.get("site", {})
+    cards = int(site.get("cards", 4))
+    return cards * cpc, cpc
 
-    多卡时（如 2×4=8）不必再手改 --nchannels：pv_map 加到 ch8，
-    这里自动推出 2 个 tab。
-    """
-    nch = 0
-    for g in cfg.get("groups", {}).values():
-        for it in g.get("vars", []):
-            m = re.match(r"Process:ch(\d+)_frames$", it.get("from", ""))
-            if m:
-                nch = max(nch, int(m.group(1)))
-        for ch in g.get("channels", []):
-            nch = max(nch, int(ch))
-    return nch
 
-
-def build(cfg, nch, ch_per_card=4):
-    varmap = {}
-    for g in cfg.get("groups", {}).values():
-        for it in g.get("vars", []):
-            varmap[it["from"]] = it["pv"]
-    wave_pattern = cfg.get("groups", {}).get("wave", {}).get(
-        "pv_pattern", "${P}${I}Process:wave_ch{ch}")
-
+def build(cfg, nch, ch_per_card=4, pv_prefix="${P}"):
     ui = ET.Element("ui", version="4.0")
     ET.SubElement(ui, "class").text = "MSMDaqDisplay"
     top = ET.SubElement(ui, "widget",
@@ -248,30 +199,6 @@ def build(cfg, nch, ch_per_card=4):
     vbox = ET.SubElement(top, "layout",
                          {"class": "QVBoxLayout", "name": "rootLayout"})
 
-    # ── 全局状态行 ──
-    sb_item = ET.SubElement(vbox, "item")
-    sb = ET.SubElement(sb_item, "widget", {"class": "QWidget", "name": "statusBar"})
-    hbl = ET.SubElement(sb, "layout",
-                        {"class": "QHBoxLayout", "name": "statusLayout"})
-    add_to_layout(hbl, "QLabel", "lblBatchName", text=("string", "  Batch:  "))
-    if pv_or_none(varmap, "Process:batch_no"):
-        add_to_layout(hbl, "PyDMLabel", "lblBatch",
-                      channel=pv_or_none(varmap, "Process:batch_no"))
-    add_to_layout(hbl, "QLabel", "lblFrameName", text=("string", "  Frame:  "))
-    if pv_or_none(varmap, "Process:frame_index"):
-        add_to_layout(hbl, "PyDMLabel", "lblFrame",
-                      channel=pv_or_none(varmap, "Process:frame_index"))
-    # Index + Set（全局，对齐 webui 的 "batch #N idx=M + Set"）：
-    # frame_index 对所有卡同义（batch 相位对齐），只放一个入口。
-    # -1 = 自动对齐 100ms 边界；≥0 = 固定选 batch 内第 N 帧
-    add_to_layout(hbl, "QLabel", "lblIdxName", text=("string", "  Index:"))
-    ed = add_to_layout(hbl, "QLineEdit", "editFrameIndex")
-    prop(ed, "maximumWidth", "number", 90)
-    btn = add_to_layout(hbl, "QPushButton", "btnSetFrameIndex",
-                        text=("string", "Set"))
-    prop(btn, "maximumWidth", "number", 60)
-    add_to_layout(hbl, "QLabel", "spacer", text=("string", ""))
-
     # ── 多卡 tab ──
     tab_item = ET.SubElement(vbox, "item")
     tabs = ET.SubElement(tab_item, "widget",
@@ -280,7 +207,7 @@ def build(cfg, nch, ch_per_card=4):
 
     for i in range(0, nch, ch_per_card):
         channels = list(range(i + 1, min(i + ch_per_card, nch) + 1))
-        build_card_page(tabs, i // ch_per_card + 1, channels, varmap, wave_pattern)
+        build_card_page(tabs, i // ch_per_card + 1, channels, pv_prefix)
 
     # ── customwidgets ──
     cws = ET.SubElement(ui, "customwidgets")
@@ -304,30 +231,41 @@ def main():
     ap.add_argument("-o", "--out", default=os.path.join(HERE, "msm_daq.ui"))
     ap.add_argument("--nchannels", type=int, default=None,
                     help="总通道数；缺省从 pv_map.json 自动推导")
-    ap.add_argument("--ch-per-card", type=int, default=4,
-                    help="每个 tab 容纳多少通道（默认 4，即一卡 4 通道）")
+    ap.add_argument("--ch-per-card", type=int, default=None,
+                    help="每个 tab 容纳多少通道（缺省取实际配置/pv_map）")
+    ap.add_argument("--config", default=None,
+                    help="实际配置文件（缺省 app_pending_config.json，否则 initial）")
     args = ap.parse_args()
 
     with open(args.map, encoding="utf-8") as f:
         cfg = json.load(f)
 
-    if args.ch_per_card < 1:
+    if args.config is None:
+        for cand in (os.path.join(ROOT, "config", "app_pending_config.json"),
+                     os.path.join(ROOT, "config", "app_initial_config.json")):
+            if os.path.exists(cand):
+                args.config = cand
+                break
+    nch, cpc = derive_layout(cfg, args.config)
+    if args.ch_per_card is not None:
+        cpc = args.ch_per_card
+    if args.nchannels is not None:
+        nch = args.nchannels
+    if cpc < 1:
         raise SystemExit("--ch-per-card 必须 >= 1")
-
-    nch = args.nchannels if args.nchannels is not None else derive_nchannels(cfg)
-    if nch < 1:
+    if not nch or nch < 1:
         raise SystemExit("pv_map.json 推不出通道数，请用 --nchannels 指定")
     args.nchannels = nch
 
-    ui = build(cfg, args.nchannels, args.ch_per_card)
+    ui = build(cfg, args.nchannels, cpc)
 
     raw = ET.tostring(ui, encoding="utf-8")
     pretty = minidom.parseString(raw).toprettyxml(indent="  ", encoding="utf-8")
     with open(args.out, "wb") as f:
         f.write(pretty)
-    ntab = (args.nchannels + args.ch_per_card - 1) // args.ch_per_card
+    ntab = (args.nchannels + cpc - 1) // cpc
     print(f"[gen_pydm] wrote {args.out} "
-          f"({args.nchannels} ch, {ntab} tab(s), {args.ch_per_card} ch/card)")
+          f"({args.nchannels} ch, {ntab} tab(s), {cpc} ch/card)")
 
 
 if __name__ == "__main__":

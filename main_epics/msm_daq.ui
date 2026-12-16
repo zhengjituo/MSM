@@ -15,71 +15,6 @@
     </property>
     <layout class="QVBoxLayout" name="rootLayout">
       <item>
-        <widget class="QWidget" name="statusBar">
-          <layout class="QHBoxLayout" name="statusLayout">
-            <item>
-              <widget class="QLabel" name="lblBatchName">
-                <property name="text">
-                  <string>  Batch:  </string>
-                </property>
-              </widget>
-            </item>
-            <item>
-              <widget class="PyDMLabel" name="lblBatch">
-                <property name="channel" stdset="0">
-                  <cstring>ca://${P}${I}Process:batch_no</cstring>
-                </property>
-              </widget>
-            </item>
-            <item>
-              <widget class="QLabel" name="lblFrameName">
-                <property name="text">
-                  <string>  Frame:  </string>
-                </property>
-              </widget>
-            </item>
-            <item>
-              <widget class="PyDMLabel" name="lblFrame">
-                <property name="channel" stdset="0">
-                  <cstring>ca://${P}${I}Process:frame_index</cstring>
-                </property>
-              </widget>
-            </item>
-            <item>
-              <widget class="QLabel" name="lblIdxName">
-                <property name="text">
-                  <string>  Index:</string>
-                </property>
-              </widget>
-            </item>
-            <item>
-              <widget class="QLineEdit" name="editFrameIndex">
-                <property name="maximumWidth">
-                  <number>90</number>
-                </property>
-              </widget>
-            </item>
-            <item>
-              <widget class="QPushButton" name="btnSetFrameIndex">
-                <property name="text">
-                  <string>Set</string>
-                </property>
-                <property name="maximumWidth">
-                  <number>60</number>
-                </property>
-              </widget>
-            </item>
-            <item>
-              <widget class="QLabel" name="spacer">
-                <property name="text">
-                  <string/>
-                </property>
-              </widget>
-            </item>
-          </layout>
-        </widget>
-      </item>
-      <item>
         <widget class="QTabWidget" name="cardTabs">
           <property name="currentIndex">
             <number>0</number>
@@ -89,266 +24,6 @@
               <string>Card 1 (CH1–CH4)</string>
             </attribute>
             <layout class="QVBoxLayout" name="cardLayout1">
-              <item>
-                <widget class="QWidget" name="framePanel1">
-                  <layout class="QGridLayout" name="frameGrid1">
-                    <item row="0" column="0">
-                      <widget class="QLabel" name="hdr_frame_1_0">
-                        <property name="text">
-                          <string>CH</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="0" column="1">
-                      <widget class="QLabel" name="hdr_frame_1_1">
-                        <property name="text">
-                          <string>DAQ</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="0" column="2">
-                      <widget class="QLabel" name="hdr_frame_1_2">
-                        <property name="text">
-                          <string>Process</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="0" column="3">
-                      <widget class="QLabel" name="hdr_frame_1_3">
-                        <property name="text">
-                          <string>Batches</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="0" column="4">
-                      <widget class="QLabel" name="hdr_frame_1_4">
-                        <property name="text">
-                          <string>Consumed</string>
-                        </property>
-                        <property name="toolTip">
-                          <string>实际过 storage 阶段的帧数：仅保存启用时计数。不存时 =0（process 不喂数据到 storage 阶段，省无效拷贝），process 阶段消费看 Process 列</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="0" column="5">
-                      <widget class="QLabel" name="hdr_frame_1_5">
-                        <property name="text">
-                          <string>丢帧</string>
-                        </property>
-                        <property name="toolTip">
-                          <string>本端 ring 满丢弃事件数。&gt;0 = 消费跟不上生产</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="0" column="6">
-                      <widget class="QLabel" name="hdr_frame_1_6">
-                        <property name="text">
-                          <string>上游丢</string>
-                        </property>
-                        <property name="toolTip">
-                          <string>上游（卡/SDK 侧）丢失帧数，由 bunch_id 间隙推断（SDK 无计数器）。&gt;0 = 数据在进 ring 之前已丢</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="0">
-                      <widget class="QLabel" name="lbl_frame_ch1">
-                        <property name="text">
-                          <string>CH1</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="1">
-                      <widget class="PyDMLabel" name="lbl_daq_ch1">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch1_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="2">
-                      <widget class="PyDMLabel" name="lbl_proc_ch1">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch1_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="3">
-                      <widget class="PyDMLabel" name="lbl_batches_ch1">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch1_batches</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="4">
-                      <widget class="PyDMLabel" name="lbl_stor_ch1">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Storage:ch1_consumed_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="5">
-                      <widget class="PyDMLabel" name="lbl_ovf_ch1">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch1_overflow</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="6">
-                      <widget class="PyDMLabel" name="lbl_updrop_ch1">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch1_sdk_drops</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="0">
-                      <widget class="QLabel" name="lbl_frame_ch2">
-                        <property name="text">
-                          <string>CH2</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="1">
-                      <widget class="PyDMLabel" name="lbl_daq_ch2">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch2_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="2">
-                      <widget class="PyDMLabel" name="lbl_proc_ch2">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch2_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="3">
-                      <widget class="PyDMLabel" name="lbl_batches_ch2">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch2_batches</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="4">
-                      <widget class="PyDMLabel" name="lbl_stor_ch2">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Storage:ch2_consumed_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="5">
-                      <widget class="PyDMLabel" name="lbl_ovf_ch2">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch2_overflow</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="6">
-                      <widget class="PyDMLabel" name="lbl_updrop_ch2">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch2_sdk_drops</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="0">
-                      <widget class="QLabel" name="lbl_frame_ch3">
-                        <property name="text">
-                          <string>CH3</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="1">
-                      <widget class="PyDMLabel" name="lbl_daq_ch3">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch3_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="2">
-                      <widget class="PyDMLabel" name="lbl_proc_ch3">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch3_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="3">
-                      <widget class="PyDMLabel" name="lbl_batches_ch3">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch3_batches</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="4">
-                      <widget class="PyDMLabel" name="lbl_stor_ch3">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Storage:ch3_consumed_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="5">
-                      <widget class="PyDMLabel" name="lbl_ovf_ch3">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch3_overflow</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="6">
-                      <widget class="PyDMLabel" name="lbl_updrop_ch3">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch3_sdk_drops</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="0">
-                      <widget class="QLabel" name="lbl_frame_ch4">
-                        <property name="text">
-                          <string>CH4</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="1">
-                      <widget class="PyDMLabel" name="lbl_daq_ch4">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch4_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="2">
-                      <widget class="PyDMLabel" name="lbl_proc_ch4">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch4_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="3">
-                      <widget class="PyDMLabel" name="lbl_batches_ch4">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch4_batches</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="4">
-                      <widget class="PyDMLabel" name="lbl_stor_ch4">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Storage:ch4_consumed_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="5">
-                      <widget class="PyDMLabel" name="lbl_ovf_ch4">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch4_overflow</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="6">
-                      <widget class="PyDMLabel" name="lbl_updrop_ch4">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch4_sdk_drops</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                  </layout>
-                </widget>
-              </item>
               <item>
                 <widget class="QWidget" name="featPanel1">
                   <layout class="QVBoxLayout" name="featOuter1">
@@ -390,72 +65,72 @@
                           </widget>
                         </item>
                         <item row="1" column="0">
-                          <widget class="QLabel" name="lbl_name_trig_id_1">
-                            <property name="text">
-                              <string>trig_id</string>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="1" column="1">
-                          <widget class="PyDMLabel" name="lbl_ch1_trig_id">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch1_trig_id</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="1" column="2">
-                          <widget class="PyDMLabel" name="lbl_ch2_trig_id">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch2_trig_id</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="1" column="3">
-                          <widget class="PyDMLabel" name="lbl_ch3_trig_id">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch3_trig_id</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="1" column="4">
-                          <widget class="PyDMLabel" name="lbl_ch4_trig_id">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch4_trig_id</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="2" column="0">
                           <widget class="QLabel" name="lbl_name_bunch_id_1">
                             <property name="text">
                               <string>bunch_id</string>
                             </property>
                           </widget>
                         </item>
-                        <item row="2" column="1">
+                        <item row="1" column="1">
                           <widget class="PyDMLabel" name="lbl_ch1_bunch_id">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch1_bunch_id</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL1BUNCHID</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="1" column="2">
+                          <widget class="PyDMLabel" name="lbl_ch2_bunch_id">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD1CHANNEL2BUNCHID</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="1" column="3">
+                          <widget class="PyDMLabel" name="lbl_ch3_bunch_id">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD1CHANNEL3BUNCHID</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="1" column="4">
+                          <widget class="PyDMLabel" name="lbl_ch4_bunch_id">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD1CHANNEL4BUNCHID</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="2" column="0">
+                          <widget class="QLabel" name="lbl_name_max_1">
+                            <property name="text">
+                              <string>max</string>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="2" column="1">
+                          <widget class="PyDMLabel" name="lbl_ch1_max">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD1CHANNEL1MAXVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="2" column="2">
-                          <widget class="PyDMLabel" name="lbl_ch2_bunch_id">
+                          <widget class="PyDMLabel" name="lbl_ch2_max">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch2_bunch_id</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL2MAXVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="2" column="3">
-                          <widget class="PyDMLabel" name="lbl_ch3_bunch_id">
+                          <widget class="PyDMLabel" name="lbl_ch3_max">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch3_bunch_id</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL3MAXVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="2" column="4">
-                          <widget class="PyDMLabel" name="lbl_ch4_bunch_id">
+                          <widget class="PyDMLabel" name="lbl_ch4_max">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch4_bunch_id</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL4MAXVALUE</cstring>
                             </property>
                           </widget>
                         </item>
@@ -469,63 +144,63 @@
                         <item row="3" column="1">
                           <widget class="PyDMLabel" name="lbl_ch1_min">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch1_min</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL1MINVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="3" column="2">
                           <widget class="PyDMLabel" name="lbl_ch2_min">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch2_min</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL2MINVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="3" column="3">
                           <widget class="PyDMLabel" name="lbl_ch3_min">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch3_min</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL3MINVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="3" column="4">
                           <widget class="PyDMLabel" name="lbl_ch4_min">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch4_min</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL4MINVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="4" column="0">
-                          <widget class="QLabel" name="lbl_name_max_1">
+                          <widget class="QLabel" name="lbl_name_sum_h_1">
                             <property name="text">
-                              <string>max</string>
+                              <string>sum_h</string>
                             </property>
                           </widget>
                         </item>
                         <item row="4" column="1">
-                          <widget class="PyDMLabel" name="lbl_ch1_max">
+                          <widget class="PyDMLabel" name="lbl_ch1_sum_h">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch1_max</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL1HIGHVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="4" column="2">
-                          <widget class="PyDMLabel" name="lbl_ch2_max">
+                          <widget class="PyDMLabel" name="lbl_ch2_sum_h">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch2_max</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL2HIGHVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="4" column="3">
-                          <widget class="PyDMLabel" name="lbl_ch3_max">
+                          <widget class="PyDMLabel" name="lbl_ch3_sum_h">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch3_max</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL3HIGHVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="4" column="4">
-                          <widget class="PyDMLabel" name="lbl_ch4_max">
+                          <widget class="PyDMLabel" name="lbl_ch4_sum_h">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch4_max</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL4HIGHVALUE</cstring>
                             </property>
                           </widget>
                         </item>
@@ -539,98 +214,133 @@
                         <item row="5" column="1">
                           <widget class="PyDMLabel" name="lbl_ch1_sum_l">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch1_sum_l</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL1LOWVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="5" column="2">
                           <widget class="PyDMLabel" name="lbl_ch2_sum_l">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch2_sum_l</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL2LOWVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="5" column="3">
                           <widget class="PyDMLabel" name="lbl_ch3_sum_l">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch3_sum_l</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL3LOWVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="5" column="4">
                           <widget class="PyDMLabel" name="lbl_ch4_sum_l">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch4_sum_l</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL4LOWVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="6" column="0">
-                          <widget class="QLabel" name="lbl_name_sum_h_1">
-                            <property name="text">
-                              <string>sum_h</string>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="6" column="1">
-                          <widget class="PyDMLabel" name="lbl_ch1_sum_h">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch1_sum_h</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="6" column="2">
-                          <widget class="PyDMLabel" name="lbl_ch2_sum_h">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch2_sum_h</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="6" column="3">
-                          <widget class="PyDMLabel" name="lbl_ch3_sum_h">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch3_sum_h</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="6" column="4">
-                          <widget class="PyDMLabel" name="lbl_ch4_sum_h">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch4_sum_h</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="7" column="0">
                           <widget class="QLabel" name="lbl_name_vpp_1">
                             <property name="text">
                               <string>vpp</string>
                             </property>
                           </widget>
                         </item>
-                        <item row="7" column="1">
+                        <item row="6" column="1">
                           <widget class="PyDMLabel" name="lbl_ch1_vpp">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch1_vpp</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL1VPP</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="6" column="2">
+                          <widget class="PyDMLabel" name="lbl_ch2_vpp">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD1CHANNEL2VPP</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="6" column="3">
+                          <widget class="PyDMLabel" name="lbl_ch3_vpp">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD1CHANNEL3VPP</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="6" column="4">
+                          <widget class="PyDMLabel" name="lbl_ch4_vpp">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD1CHANNEL4VPP</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="7" column="0">
+                          <widget class="QLabel" name="lbl_name_integration_1">
+                            <property name="text">
+                              <string>integration</string>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="7" column="1">
+                          <widget class="PyDMLabel" name="lbl_ch1_integration">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD1CHANNEL1INTEGRATION</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="7" column="2">
-                          <widget class="PyDMLabel" name="lbl_ch2_vpp">
+                          <widget class="PyDMLabel" name="lbl_ch2_integration">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch2_vpp</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL2INTEGRATION</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="7" column="3">
-                          <widget class="PyDMLabel" name="lbl_ch3_vpp">
+                          <widget class="PyDMLabel" name="lbl_ch3_integration">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch3_vpp</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL3INTEGRATION</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="7" column="4">
-                          <widget class="PyDMLabel" name="lbl_ch4_vpp">
+                          <widget class="PyDMLabel" name="lbl_ch4_integration">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch4_vpp</cstring>
+                              <cstring>ca://${P}CARD1CHANNEL4INTEGRATION</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="8" column="0">
+                          <widget class="QLabel" name="lbl_name_abs_integration_1">
+                            <property name="text">
+                              <string>abs_integration</string>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="8" column="1">
+                          <widget class="PyDMLabel" name="lbl_ch1_abs_integration">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD1CHANNEL1ABSOLUTEINTEGRATION</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="8" column="2">
+                          <widget class="PyDMLabel" name="lbl_ch2_abs_integration">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD1CHANNEL2ABSOLUTEINTEGRATION</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="8" column="3">
+                          <widget class="PyDMLabel" name="lbl_ch3_abs_integration">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD1CHANNEL3ABSOLUTEINTEGRATION</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="8" column="4">
+                          <widget class="PyDMLabel" name="lbl_ch4_abs_integration">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD1CHANNEL4ABSOLUTEINTEGRATION</cstring>
                             </property>
                           </widget>
                         </item>
@@ -655,7 +365,7 @@
                         </property>
                         <property name="curves">
                           <stringlist>
-                            <string>{&quot;y_channel&quot;: &quot;ca://${P}${I}Process:wave_ch1&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH1&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
+                            <string>{&quot;y_channel&quot;: &quot;ca://${P}CARD1CHANNEL1&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH1&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
                           </stringlist>
                         </property>
                       </widget>
@@ -673,7 +383,7 @@
                         </property>
                         <property name="curves">
                           <stringlist>
-                            <string>{&quot;y_channel&quot;: &quot;ca://${P}${I}Process:wave_ch2&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH2&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
+                            <string>{&quot;y_channel&quot;: &quot;ca://${P}CARD1CHANNEL2&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH2&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
                           </stringlist>
                         </property>
                       </widget>
@@ -691,7 +401,7 @@
                         </property>
                         <property name="curves">
                           <stringlist>
-                            <string>{&quot;y_channel&quot;: &quot;ca://${P}${I}Process:wave_ch3&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH3&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
+                            <string>{&quot;y_channel&quot;: &quot;ca://${P}CARD1CHANNEL3&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH3&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
                           </stringlist>
                         </property>
                       </widget>
@@ -709,7 +419,7 @@
                         </property>
                         <property name="curves">
                           <stringlist>
-                            <string>{&quot;y_channel&quot;: &quot;ca://${P}${I}Process:wave_ch4&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH4&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
+                            <string>{&quot;y_channel&quot;: &quot;ca://${P}CARD1CHANNEL4&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH4&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
                           </stringlist>
                         </property>
                       </widget>
@@ -724,266 +434,6 @@
               <string>Card 2 (CH5–CH8)</string>
             </attribute>
             <layout class="QVBoxLayout" name="cardLayout2">
-              <item>
-                <widget class="QWidget" name="framePanel2">
-                  <layout class="QGridLayout" name="frameGrid2">
-                    <item row="0" column="0">
-                      <widget class="QLabel" name="hdr_frame_2_0">
-                        <property name="text">
-                          <string>CH</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="0" column="1">
-                      <widget class="QLabel" name="hdr_frame_2_1">
-                        <property name="text">
-                          <string>DAQ</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="0" column="2">
-                      <widget class="QLabel" name="hdr_frame_2_2">
-                        <property name="text">
-                          <string>Process</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="0" column="3">
-                      <widget class="QLabel" name="hdr_frame_2_3">
-                        <property name="text">
-                          <string>Batches</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="0" column="4">
-                      <widget class="QLabel" name="hdr_frame_2_4">
-                        <property name="text">
-                          <string>Consumed</string>
-                        </property>
-                        <property name="toolTip">
-                          <string>实际过 storage 阶段的帧数：仅保存启用时计数。不存时 =0（process 不喂数据到 storage 阶段，省无效拷贝），process 阶段消费看 Process 列</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="0" column="5">
-                      <widget class="QLabel" name="hdr_frame_2_5">
-                        <property name="text">
-                          <string>丢帧</string>
-                        </property>
-                        <property name="toolTip">
-                          <string>本端 ring 满丢弃事件数。&gt;0 = 消费跟不上生产</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="0" column="6">
-                      <widget class="QLabel" name="hdr_frame_2_6">
-                        <property name="text">
-                          <string>上游丢</string>
-                        </property>
-                        <property name="toolTip">
-                          <string>上游（卡/SDK 侧）丢失帧数，由 bunch_id 间隙推断（SDK 无计数器）。&gt;0 = 数据在进 ring 之前已丢</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="0">
-                      <widget class="QLabel" name="lbl_frame_ch5">
-                        <property name="text">
-                          <string>CH5</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="1">
-                      <widget class="PyDMLabel" name="lbl_daq_ch5">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch5_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="2">
-                      <widget class="PyDMLabel" name="lbl_proc_ch5">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch5_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="3">
-                      <widget class="PyDMLabel" name="lbl_batches_ch5">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch5_batches</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="4">
-                      <widget class="PyDMLabel" name="lbl_stor_ch5">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Storage:ch5_consumed_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="5">
-                      <widget class="PyDMLabel" name="lbl_ovf_ch5">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch5_overflow</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="1" column="6">
-                      <widget class="PyDMLabel" name="lbl_updrop_ch5">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch5_sdk_drops</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="0">
-                      <widget class="QLabel" name="lbl_frame_ch6">
-                        <property name="text">
-                          <string>CH6</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="1">
-                      <widget class="PyDMLabel" name="lbl_daq_ch6">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch6_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="2">
-                      <widget class="PyDMLabel" name="lbl_proc_ch6">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch6_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="3">
-                      <widget class="PyDMLabel" name="lbl_batches_ch6">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch6_batches</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="4">
-                      <widget class="PyDMLabel" name="lbl_stor_ch6">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Storage:ch6_consumed_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="5">
-                      <widget class="PyDMLabel" name="lbl_ovf_ch6">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch6_overflow</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="2" column="6">
-                      <widget class="PyDMLabel" name="lbl_updrop_ch6">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch6_sdk_drops</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="0">
-                      <widget class="QLabel" name="lbl_frame_ch7">
-                        <property name="text">
-                          <string>CH7</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="1">
-                      <widget class="PyDMLabel" name="lbl_daq_ch7">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch7_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="2">
-                      <widget class="PyDMLabel" name="lbl_proc_ch7">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch7_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="3">
-                      <widget class="PyDMLabel" name="lbl_batches_ch7">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch7_batches</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="4">
-                      <widget class="PyDMLabel" name="lbl_stor_ch7">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Storage:ch7_consumed_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="5">
-                      <widget class="PyDMLabel" name="lbl_ovf_ch7">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch7_overflow</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="3" column="6">
-                      <widget class="PyDMLabel" name="lbl_updrop_ch7">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch7_sdk_drops</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="0">
-                      <widget class="QLabel" name="lbl_frame_ch8">
-                        <property name="text">
-                          <string>CH8</string>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="1">
-                      <widget class="PyDMLabel" name="lbl_daq_ch8">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch8_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="2">
-                      <widget class="PyDMLabel" name="lbl_proc_ch8">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch8_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="3">
-                      <widget class="PyDMLabel" name="lbl_batches_ch8">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Process:ch8_batches</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="4">
-                      <widget class="PyDMLabel" name="lbl_stor_ch8">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}Storage:ch8_consumed_frames</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="5">
-                      <widget class="PyDMLabel" name="lbl_ovf_ch8">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch8_overflow</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                    <item row="4" column="6">
-                      <widget class="PyDMLabel" name="lbl_updrop_ch8">
-                        <property name="channel" stdset="0">
-                          <cstring>ca://${P}${I}DAQ:ch8_sdk_drops</cstring>
-                        </property>
-                      </widget>
-                    </item>
-                  </layout>
-                </widget>
-              </item>
               <item>
                 <widget class="QWidget" name="featPanel2">
                   <layout class="QVBoxLayout" name="featOuter2">
@@ -1025,72 +475,72 @@
                           </widget>
                         </item>
                         <item row="1" column="0">
-                          <widget class="QLabel" name="lbl_name_trig_id_2">
-                            <property name="text">
-                              <string>trig_id</string>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="1" column="1">
-                          <widget class="PyDMLabel" name="lbl_ch5_trig_id">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch5_trig_id</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="1" column="2">
-                          <widget class="PyDMLabel" name="lbl_ch6_trig_id">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch6_trig_id</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="1" column="3">
-                          <widget class="PyDMLabel" name="lbl_ch7_trig_id">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch7_trig_id</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="1" column="4">
-                          <widget class="PyDMLabel" name="lbl_ch8_trig_id">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch8_trig_id</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="2" column="0">
                           <widget class="QLabel" name="lbl_name_bunch_id_2">
                             <property name="text">
                               <string>bunch_id</string>
                             </property>
                           </widget>
                         </item>
-                        <item row="2" column="1">
+                        <item row="1" column="1">
                           <widget class="PyDMLabel" name="lbl_ch5_bunch_id">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch5_bunch_id</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL5BUNCHID</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="1" column="2">
+                          <widget class="PyDMLabel" name="lbl_ch6_bunch_id">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD2CHANNEL6BUNCHID</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="1" column="3">
+                          <widget class="PyDMLabel" name="lbl_ch7_bunch_id">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD2CHANNEL7BUNCHID</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="1" column="4">
+                          <widget class="PyDMLabel" name="lbl_ch8_bunch_id">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD2CHANNEL8BUNCHID</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="2" column="0">
+                          <widget class="QLabel" name="lbl_name_max_2">
+                            <property name="text">
+                              <string>max</string>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="2" column="1">
+                          <widget class="PyDMLabel" name="lbl_ch5_max">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD2CHANNEL5MAXVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="2" column="2">
-                          <widget class="PyDMLabel" name="lbl_ch6_bunch_id">
+                          <widget class="PyDMLabel" name="lbl_ch6_max">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch6_bunch_id</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL6MAXVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="2" column="3">
-                          <widget class="PyDMLabel" name="lbl_ch7_bunch_id">
+                          <widget class="PyDMLabel" name="lbl_ch7_max">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch7_bunch_id</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL7MAXVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="2" column="4">
-                          <widget class="PyDMLabel" name="lbl_ch8_bunch_id">
+                          <widget class="PyDMLabel" name="lbl_ch8_max">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch8_bunch_id</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL8MAXVALUE</cstring>
                             </property>
                           </widget>
                         </item>
@@ -1104,63 +554,63 @@
                         <item row="3" column="1">
                           <widget class="PyDMLabel" name="lbl_ch5_min">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch5_min</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL5MINVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="3" column="2">
                           <widget class="PyDMLabel" name="lbl_ch6_min">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch6_min</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL6MINVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="3" column="3">
                           <widget class="PyDMLabel" name="lbl_ch7_min">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch7_min</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL7MINVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="3" column="4">
                           <widget class="PyDMLabel" name="lbl_ch8_min">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch8_min</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL8MINVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="4" column="0">
-                          <widget class="QLabel" name="lbl_name_max_2">
+                          <widget class="QLabel" name="lbl_name_sum_h_2">
                             <property name="text">
-                              <string>max</string>
+                              <string>sum_h</string>
                             </property>
                           </widget>
                         </item>
                         <item row="4" column="1">
-                          <widget class="PyDMLabel" name="lbl_ch5_max">
+                          <widget class="PyDMLabel" name="lbl_ch5_sum_h">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch5_max</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL5HIGHVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="4" column="2">
-                          <widget class="PyDMLabel" name="lbl_ch6_max">
+                          <widget class="PyDMLabel" name="lbl_ch6_sum_h">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch6_max</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL6HIGHVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="4" column="3">
-                          <widget class="PyDMLabel" name="lbl_ch7_max">
+                          <widget class="PyDMLabel" name="lbl_ch7_sum_h">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch7_max</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL7HIGHVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="4" column="4">
-                          <widget class="PyDMLabel" name="lbl_ch8_max">
+                          <widget class="PyDMLabel" name="lbl_ch8_sum_h">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch8_max</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL8HIGHVALUE</cstring>
                             </property>
                           </widget>
                         </item>
@@ -1174,98 +624,133 @@
                         <item row="5" column="1">
                           <widget class="PyDMLabel" name="lbl_ch5_sum_l">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch5_sum_l</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL5LOWVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="5" column="2">
                           <widget class="PyDMLabel" name="lbl_ch6_sum_l">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch6_sum_l</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL6LOWVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="5" column="3">
                           <widget class="PyDMLabel" name="lbl_ch7_sum_l">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch7_sum_l</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL7LOWVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="5" column="4">
                           <widget class="PyDMLabel" name="lbl_ch8_sum_l">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch8_sum_l</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL8LOWVALUE</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="6" column="0">
-                          <widget class="QLabel" name="lbl_name_sum_h_2">
-                            <property name="text">
-                              <string>sum_h</string>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="6" column="1">
-                          <widget class="PyDMLabel" name="lbl_ch5_sum_h">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch5_sum_h</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="6" column="2">
-                          <widget class="PyDMLabel" name="lbl_ch6_sum_h">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch6_sum_h</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="6" column="3">
-                          <widget class="PyDMLabel" name="lbl_ch7_sum_h">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch7_sum_h</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="6" column="4">
-                          <widget class="PyDMLabel" name="lbl_ch8_sum_h">
-                            <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch8_sum_h</cstring>
-                            </property>
-                          </widget>
-                        </item>
-                        <item row="7" column="0">
                           <widget class="QLabel" name="lbl_name_vpp_2">
                             <property name="text">
                               <string>vpp</string>
                             </property>
                           </widget>
                         </item>
-                        <item row="7" column="1">
+                        <item row="6" column="1">
                           <widget class="PyDMLabel" name="lbl_ch5_vpp">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch5_vpp</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL5VPP</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="6" column="2">
+                          <widget class="PyDMLabel" name="lbl_ch6_vpp">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD2CHANNEL6VPP</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="6" column="3">
+                          <widget class="PyDMLabel" name="lbl_ch7_vpp">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD2CHANNEL7VPP</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="6" column="4">
+                          <widget class="PyDMLabel" name="lbl_ch8_vpp">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD2CHANNEL8VPP</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="7" column="0">
+                          <widget class="QLabel" name="lbl_name_integration_2">
+                            <property name="text">
+                              <string>integration</string>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="7" column="1">
+                          <widget class="PyDMLabel" name="lbl_ch5_integration">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD2CHANNEL5INTEGRATION</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="7" column="2">
-                          <widget class="PyDMLabel" name="lbl_ch6_vpp">
+                          <widget class="PyDMLabel" name="lbl_ch6_integration">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch6_vpp</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL6INTEGRATION</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="7" column="3">
-                          <widget class="PyDMLabel" name="lbl_ch7_vpp">
+                          <widget class="PyDMLabel" name="lbl_ch7_integration">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch7_vpp</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL7INTEGRATION</cstring>
                             </property>
                           </widget>
                         </item>
                         <item row="7" column="4">
-                          <widget class="PyDMLabel" name="lbl_ch8_vpp">
+                          <widget class="PyDMLabel" name="lbl_ch8_integration">
                             <property name="channel" stdset="0">
-                              <cstring>ca://${P}${I}Process:ch8_vpp</cstring>
+                              <cstring>ca://${P}CARD2CHANNEL8INTEGRATION</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="8" column="0">
+                          <widget class="QLabel" name="lbl_name_abs_integration_2">
+                            <property name="text">
+                              <string>abs_integration</string>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="8" column="1">
+                          <widget class="PyDMLabel" name="lbl_ch5_abs_integration">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD2CHANNEL5ABSOLUTEINTEGRATION</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="8" column="2">
+                          <widget class="PyDMLabel" name="lbl_ch6_abs_integration">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD2CHANNEL6ABSOLUTEINTEGRATION</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="8" column="3">
+                          <widget class="PyDMLabel" name="lbl_ch7_abs_integration">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD2CHANNEL7ABSOLUTEINTEGRATION</cstring>
+                            </property>
+                          </widget>
+                        </item>
+                        <item row="8" column="4">
+                          <widget class="PyDMLabel" name="lbl_ch8_abs_integration">
+                            <property name="channel" stdset="0">
+                              <cstring>ca://${P}CARD2CHANNEL8ABSOLUTEINTEGRATION</cstring>
                             </property>
                           </widget>
                         </item>
@@ -1290,7 +775,7 @@
                         </property>
                         <property name="curves">
                           <stringlist>
-                            <string>{&quot;y_channel&quot;: &quot;ca://${P}${I}Process:wave_ch5&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH5&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
+                            <string>{&quot;y_channel&quot;: &quot;ca://${P}CARD2CHANNEL5&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH5&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
                           </stringlist>
                         </property>
                       </widget>
@@ -1308,7 +793,7 @@
                         </property>
                         <property name="curves">
                           <stringlist>
-                            <string>{&quot;y_channel&quot;: &quot;ca://${P}${I}Process:wave_ch6&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH6&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
+                            <string>{&quot;y_channel&quot;: &quot;ca://${P}CARD2CHANNEL6&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH6&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
                           </stringlist>
                         </property>
                       </widget>
@@ -1326,7 +811,7 @@
                         </property>
                         <property name="curves">
                           <stringlist>
-                            <string>{&quot;y_channel&quot;: &quot;ca://${P}${I}Process:wave_ch7&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH7&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
+                            <string>{&quot;y_channel&quot;: &quot;ca://${P}CARD2CHANNEL7&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH7&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
                           </stringlist>
                         </property>
                       </widget>
@@ -1344,7 +829,7 @@
                         </property>
                         <property name="curves">
                           <stringlist>
-                            <string>{&quot;y_channel&quot;: &quot;ca://${P}${I}Process:wave_ch8&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH8&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
+                            <string>{&quot;y_channel&quot;: &quot;ca://${P}CARD2CHANNEL8&quot;, &quot;x_channel&quot;: null, &quot;name&quot;: &quot;CH8&quot;, &quot;plot_style&quot;: &quot;Line&quot;}</string>
                           </stringlist>
                         </property>
                       </widget>

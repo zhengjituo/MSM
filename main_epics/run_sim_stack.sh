@@ -150,16 +150,17 @@ do_status() {
         local P I
         set -a; source "$CFG"; set +a
         echo "[sim_stack] ---- sample PVs (P=$P I=$I) ----"
-        for pv in "${P}${I}DAQ:ch1_frames" "${P}${I}Process:ch1_frames" \
-                  "${P}${I}Storage:ch1_consumed_frames" "${P}${I}Process:x_pos"; do
+        for pv in "${P}CARDCOUNT" "${P}CARD1" "${P}CARDRUN1" "${P}STARTACQ" \
+                  "${P}HANDSHAKE" "${P}CARD1CHANNEL1BUNCHID" "${P}CARD1CHANNEL1MAXVALUE" \
+                  "${P}CARD1CHANNEL1INTEGRATION" "${P}CARD1CHANNEL1TRIGLENGTH"; do
             local v
             v="$("$CAGET" -t "$pv" 2>&1)"
             printf '  %-40s %s\n' "$pv" "${v:-<no response>}"
         done
-        # 波形：NELM=4096，只看前 5 个元素确认非空
+        # 波形：UCHAR×1048576 原始帧，只看前 5 个字节确认非空
         local w
-        w="$("$CAGET" -t "${P}${I}Process:wave_ch1" 2>&1 | tr -s ' ' | cut -d' ' -f1-5)"
-        printf '  %-40s %s\n' "${P}${I}Process:wave_ch1[0:4]" "${w:-<no response>}"
+        w="$("$CAGET" -t "${P}CARD1CHANNEL1" 2>&1 | tr -s ' ' | cut -d' ' -f1-5)"
+        printf '  %-40s %s\n' "${P}CARD1CHANNEL1[0:4]" "${w:-<no response>}"
     fi
 }
 

@@ -856,7 +856,7 @@ struct CfgKeyDef {
     std::string field;      // 配置 JSON 键（TrigLength / dataSavePath）
     bool isApp = false;     // app_config 字段（全局存储四项 + trigDelayTimeFix）
     bool isStr = false;     // CHAR 字符串 PV（SAVEPATH / FILENAME）
-    bool isConst = false;   // 常量字段（runEnable=true，不参与下发/回写）
+    bool isBool = false;    // 布尔字段（runEnable：PV 0/1 ↔ 配置 true/false）
     std::string ftvl;       // LONG / DOUBLE（写 readback 用）
     std::map<std::string, std::string> enumToStr;
     std::map<std::string, std::string> strToEnum;
@@ -958,6 +958,7 @@ static std::string cfgToPvStr(const CfgKeyDef& d, const std::string& cfgVal) {
 // PV 值字符串 → 配置串（enum 正查；数值原样）
 static std::string pvToCfgStr(const CfgKeyDef& d, const std::string& pvVal) {
     if (d.isStr) return pvVal;
+    if (d.isBool) return (pvVal == "1" || pvVal == "true") ? "true" : "false";
     if (!d.enumToStr.empty()) {
         auto it = d.enumToStr.find(pvVal);
         if (it != d.enumToStr.end()) return it->second;
@@ -977,7 +978,6 @@ static bool readCfgStr(const json& cfg, const CfgKeyDef& d, int card, int ch,
         out = jsonValToStr(*it);
         return true;
     }
-    if (d.isConst) { out = "1"; return true; }
     const json* chj = findChJson(cfg, card, ch);
     if (!chj) return false;
     auto it = chj->find(d.field);
@@ -990,7 +990,6 @@ static bool readCfgStr(const json& cfg, const CfgKeyDef& d, int card, int ch,
 static void writeCfgReadback(const json& cfg, bool force) {
     for (auto& cp : g_cfgPvs) {
         const CfgKeyDef& d = *cp.def;
-        if (d.isConst) continue;            // runEnable：常量 1，静态写一次
         std::string cfgVal;
         if (!readCfgStr(cfg, d, cp.card, cp.ch, cfgVal)) continue;
         std::string pvVal = cfgToPvStr(d, cfgVal);
@@ -1040,7 +1039,6 @@ static void pollCfgDirectWrites() {
     std::map<std::pair<int,int>, std::vector<std::pair<const CfgKeyDef*, std::string>>> batch;
     for (auto& cp : g_cfgPvs) {
         const CfgKeyDef& d = *cp.def;
-        if (d.isConst) continue;
         std::string curVal;
         if (!readCfgStr(cur, d, cp.card, cp.ch, curVal)) continue;
         std::string v;
@@ -1113,7 +1111,7 @@ static bool applyCfgChanges(int card, int ch,
                 try { v = std::stoi(cfgVal); } catch (...) {}
             }
             appJsonParts.push_back("\"" + d->field + "\":" + v.dump());
-        } else if (!d->isConst) {
+        } else {
             chArgs.push_back("--set");
             chArgs.push_back(d->field + "=" + cfgVal);
         }
@@ -1413,7 +1411,7 @@ int main(int argc, char** argv) {
             d.field = kj.value("field", "");
             d.isApp = kj.value("app", false);
             d.isStr = kj.value("str", false);
-            d.isConst = kj.value("const", false);
+            d.isBool = kj.value("bool", false);
             d.ftvl = kj.value("ftvl", "LONG");
             if (kj.contains("enum") && kj["enum"].is_object()) {
                 for (auto& [iv, sv] : kj["enum"].items()) {
@@ -1436,9 +1434,6 @@ int main(int argc, char** argv) {
                     CfgPv cp;
                     cp.card = x; cp.ch = y; cp.def = &d;
                     cp.e = &gCfg.vars.back();
-                    if (d.isConst) {
-                        cp.lastVal = "1"; cp.hasLast = true;
-                    }
                     g_cfgPvs.push_back(cp);
                 }
             }
@@ -1485,6 +1480,9 @@ int main(int argc, char** argv) {
         std::string lastCfgMtime;
         json cur = loadCurrentCfg();
         writeCfgReadback(cur, true);
+        // CHANGE 波形初始 NORD=0（读回是空数组，客户端 `status == 0` 会抛
+        // "truth value of empty array is ambiguous"）→ 启动写一次 0，NORD=1
+        if (g_cardConfigChangePv) caPut(*g_cardConfigChangePv, "0");
         std::cout << "[epics] config readback initialized\n";
     }
 

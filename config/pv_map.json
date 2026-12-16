@@ -45,7 +45,7 @@
     "channels_per_card": 4,
     "protocol": {"cardconfig": "${P}CARDCONFIG", "cardconfigchange": "${P}CARDCONFIGCHANGE"},
     "keys": [
-      {"key": "RUNENABLE", "ftvl": "LONG", "nelm": 1, "field": "runEnable", "const": true},
+      {"key": "RUNENABLE", "ftvl": "LONG", "nelm": 1, "field": "runEnable", "bool": true},
       {
         "key": "TRIGSOURCE",
         "ftvl": "LONG",
