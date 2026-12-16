@@ -1,53 +1,114 @@
-# Task 028 — PV 单套命名：删 legacy 兼容层，只留统一规则（2026-12-16）
+# Task 028 — PV 面对齐现场用法（我们是替代者，2026-12-16 立项，当日修订）
 
 ## 用户决策（2026-12-16，勿再问）
-PV 名**只保留一种**：与 GMD/PD 厂商一致的前缀（pre.cfg 的 P，部署时按装置改）
-+ 统一命名规则 `$(P)$(I){模块}:{名}`。025 加的 legacy 兼容层（ZkcxClient 旧 PV 面）
-整体删除，不做兼容。
+- 现场部署的是 GMD/PD 参考代码 + 配套 OPI pyDM，py_client 用的就是这些 PV 名；
+  **我方是替代者，必须向现场命名对齐**，PV 名只保留一种
+- 命名 = pre.cfg 前缀（与参考代码同一机制，部署按装置改）+ 全大写名（无冒号、无 $(I)）
+- **INTEGRATION/ABSOLUTEINTEGRATION 保留**——GMD pyclient 在用的特征值名
+- 要点：匹配现场现有 pyDM / py_client 用法
 
-## 现状盘点（main_epics/msm_pvs.db，gen_db.py 从 pv_map.json 生成）
-- 总 373 条 = **统一规则 142** + **legacy 式 231**
-- 统一规则（保留）：`$(P)$(I)CTRL:*`(9) / `DAQ:chN_{frames,overflow,ring_drop_frames,
-  sdk_buf_frames,sdk_drops}`(40) / `Process:{x_pos,y_pos,intensity,batch_no,
-  frame_index, wave_ch1..8, ch1..8_{frames,batches,bunch_id,trig_id,min,max,
-  sum_l,sum_h,vpp}}`(~84) / `Storage:chN_consumed_frames`(8)
-- legacy（删）：`$(P)CARDxCHANNELy{BUNCHID,MAXVALUE,MINVALUE,HIGHVALUE,LOWVALUE,
-  VPP,INTEGRATION,ABSOLUTEINTEGRATION}` + CARDxCHANNELy 波形本体（229 条，
-  record 类型与旧 ZkcxIOC.db 逐字一致，NELM=1 标量）
-- 两条例外（无 $(I)，属旧客户端协议，随 legacy 删）：`$(P)STARTACQ`（1 启动/
-  0 停止，桥 CK_STARTACQ 起停后端 + 027.2 外部参数抓取时机）、`$(P)HANDSHAKE`
-  （客户端 2s 写 0 报活，桥复位）
-- 静态信息 PV 也属 legacy：CARDCOUNT / CARD1..4 / DOWNSAMPLE（桥启动后写一次）
+## 现场用法取证（三来源）
+### 1. py_client（/home/zkcx/cxDevice/py_client/，用户实际使用，PD 面）
+- 前缀：Prefix.cfg（纯前缀串，语义=我方 pre.cfg 的 P）+ 名，`_get_prefixed_pv()` 拼接
+- ZkcxClient.py：`CARDCOUNT`（启动重试 10 次）、`HANDSHAKE`（2s 写 0 报活）、
+  `STARTACQ`（1 启动/0 停止）、`CARDRUN1..4`、`CARD1..4`（卡型号）、
+  `CARD{1..4}{LIGHT,OFFSETX,OFFSETY}`
+- ZkcxClient.py:486-505：特征值 `CARD{c}CHANNEL{ch}{BUNCHID,MAXVALUE,MINVALUE,
+  HIGHVALUE,LOWVALUE,VPP}`
+- 波形：`CARD{c}CHANNEL{ch}` + `CARD{c}CHANNEL{ch}DOWNSAMPLE`
+- zkcxConfig.py：**逐通道配置 PV 面**
+  - readback：`CARD{c}CHANNEL{ch}{KEY}`（数字读整型；SAVEPATH/FILENAME 读纯净串）
+  - 下发协议：拼 `CARDINDEX:{n};CHANNEL:{ch};KEY:v;...;`（≤10240B）→ 写
+    `CARDCONFIG`（stringin）→ 脉冲 `CARDCONFIGCHANGE=1` → **轮询等它回 0**
+    （IOC 应用后复位，5s 超时）
+  - 存储配置同走此通道：SAVEPATH/FILENAME（string）、FILESIZE（long）
 
-## 消费方现状（删 legacy 无活消费者）
-- pydm .ui / webui 均不引用 legacy 名（grep 无命中）
-- 仅历史文档提及（025/026/027 任务文件、handoff）
+### 2. GMD 现场 pydm 客户端（/home/zkcx/program_GMD/py_client/，用户 2026-12-16 抓取）
+- 前缀 Prefix.cfg = `BE-FEL2-GMD1:ADC-1:`（PD 版 = `BE-FEL1-HSS:ADC-1:`，机制相同）
+- README 明示：`${P}EXTINFO` 为 0=fel2、1=实验站选择（**027.2 设计与现场一致**）
+- 特征值 = PD 6 项 + `INTEGRATION` / `ABSOLUTEINTEGRATION`（每通道 8 项）
+- **无 DOWNSAMPLE 波形**（PD 版有）；静态名/配置面与 PD 版一致
+- 用户确认（2026-12-16）：两版客户端"大部分一致，就是积分值、绝对积分值变了下"
 
-## 范围
-1. `config/pv_map.json`：删 `legacy` 段
-2. `main_epics/gen_db.py`：删 `gen_legacy` 及调用
-3. 重新生成 `msm_pvs.db`（373 → 142）
-4. `main_epics/main_epics.cpp`：删 legacy 块（~660-763 结构/加载、~981 别名挂组、
-   ~1339 legacy 波形重构、~357-369 静态 PV 写、~476 HANDSHAKE 复位、
-   ~544 STARTACQ 读写分支）；起停触发改挂统一 PV（见决策点 a）
-5. 文档：README/PV 说明如有"兼容层"表述同步清
+### 3. GMD 参考代码（qtProgram/WindowManager/epics_pv_monitor）
+- `CARDRUN{N}`（:316/:484/:106）、`CARD{N}LIGHT`（:120）——与 py_client 一致
+  （早期 grep 出的 CARD1RUN/CARD1LIGHTINTENSITY 是拼接串误匹配，已证伪）
+- 特征值：`CARD{c}CHANNEL{ch}INTEGRATION` / `ABSOLUTEINTEGRATION`
+  （:730/:733/:891/:895）——GMD 特征值
+- 配置键表 epics_pv_monitor.h:116 起：WAVEDATAENABLE、HIGH、LOW（阈值配置，
+  区别于特征值 HIGHVALUE/LOWVALUE）、INTEGRATIONSTART、INTEGRATIONEND…
+- 同样使用 CARDCONFIG/CARDCONFIGCHANGE/HANDSHAKE/STARTACQ（各 7/7/6/11 处）
+  ——下发协议与 py_client 完全一致
 
-## 决策点（开工前拍板）
-a. **起停触发 PV**：建议 `$(P)$(I)CTRL:start` / `CTRL:stop`（bo，record 已存在），
-   桥 CK_STARTACQ 逻辑整体搬到 CTRL:start（027.2 外部参数抓取时机同步改），
-   STARTACQ/HANDSHAKE 删。验收脚本里的 `caput ...:STARTACQ 1/0` 同步改
-   （推荐；无命名例外，旧客户端已弃）
-b. **INTEGRATION/ABSOLUTEINTEGRATION**（GMD 厂商官方名，026 并案时加在 legacy
-   段，PD 模式恒 0）：建议**一并删**——旧客户端弃用后无消费方；GMD 帧本身
-   无该字段（026 已定不补算），将来确有需求再按统一规则加
-   （推荐删）
-c. **CARDCOUNT/CARDx/DOWNSAMPLE 静态 PV**：建议删，新面暂无设备信息模块；
-   客户端要设备信息时按统一规则另加（推荐删）
+### 4. PD 参考代码（/home/zkcx/Program_PD/…/qtProgram/）
+- 待核对（预期同命名族；开工时逐键比对）
+
+## 配置键全集（已验证：两版 py_client config_items 元组逐行比对，2026-12-16）
+PV readback 名 = `CARD{c}CHANNEL{ch}{KEY}`；zkcx.cfg 两版**逐字节相同**（26 文件级键，
+与 PV 键集合不同，PV 键以 config_items 第二元素为准）。
+- **共同 25**：SAVE、SAVEPATH(string)、FILENAME(string)、FILESIZE、RunEnable、
+  TrigSource、TrigMode、TrigPolarity、TrigLength、TrigWindowStart、TrigLevel、
+  TrigPulseWidth、ExternalTrigPolarity、TrigPosition、TrigDelayTime、VoltageOffset、
+  VoltageRange、WaveDataEnable、KX、KY、OffsetX、OffsetY、K、K1st、B1st
+- **仅 PD 7**：DownSample、TrigDelayCorrection、IpGlobalRST、IpLogicRST、WorkMode、
+  High、Low
+- **仅 GMD 3**：TRIGBASELINEMODE、INTEGRATIONSTART、INTEGRATIONEND
+- **并集 35**（我方 readback PV 按并集建，GMD 现场缺 PD 键不碍事，PV 恒默认值）
+
+## 对照现状（msm_pvs.db 373 条）
+| 段 | 条数 | 处置 |
+|---|---|---|
+| `$(P)CARD*`（025 对齐旧 ZkcxIOC.db） | 229 | **保留**（已与现场一致） |
+| `$(P)STARTACQ` / `$(P)HANDSHAKE` | 2 | **保留**（现场起停/报活 PV，027.2 链路依赖） |
+| `$(P)$(I)CTRL/DAQ/Process/Storage:*`（自创统一式） | 142 | **删**（无现场消费者；仓内 dev pydm 由 gen_pydm.py 生成、随 pv_map 自适应） |
+| **缺**：CARDCONFIG / CARDCONFIGCHANGE | — | **加**（stringin / longin 脉冲复位） |
+| **缺**：逐通道配置 readback `CARD{c}CHANNEL{ch}{KEY}` | — | **加**（KEY = PD zkcx.cfg ∪ GMD 键表；SAVEPATH/FILENAME=string、FILESIZE=long、余 long） |
+
+## 设计
+1. **pv_map.json**：删自创 ioc/control/groups 段；legacy 段转正为主段；
+   增 CARDCONFIG / CARDCONFIGCHANGE / 逐通道配置 PV
+2. **gen_db.py**：删自创展开；保留 legacy 展开（cards×ch）；增配置 PV 展开
+3. **main_epics.cpp**：
+   - 删自创 PV 的映射与写入组（Process:/DAQ:/Storage: 写 PV、CTRL: 命令 PV）
+   - 增**配置 readback**：启动后 + 每次 apply 后把当前配置值写入
+     `CARD{c}CHANNEL{ch}{KEY}`
+   - 增 **CARDCONFIG 应用**：解析 `CARDINDEX:n;CHANNEL:ch;KEY:v;...;` →
+     更新配置（写 pending JSON，键映射到 DaqParameter/app_config）→
+     **收到即复位 CARDCONFIGCHANGE→0**（客户端只等复位；配置下次 Start 生效，
+     与 g_startFn 每次 start 重载语义一致，同厂商"下次触发生效"行为）
+   - STARTACQ/HANDSHAKE 逻辑原样保留（027.2 外部参数抓取时机不动）
+4. **gen_pydm.py / msm_app.py**：随新 pv_map 适配（dev pydm 换现场名面）
+5. **文档**：README/PV 说明改为"PV 面 = 现场用法"；"兼容层"表述清除
+   （它不是兼容层，是主面）
+6. 配置双入口不变：WebUI 编辑器走 JSON，py_client 走 PV，同一配置存储
+
+## 键→配置映射（开工时逐键填，语义对照 DaqParameter/app_config 现有字段）
+| KEY | 类型 | 映射到（预判） |
+|---|---|---|
+| SAVE / RunEnable | long | app_config.startStorage / 通道 runEnable |
+| SAVEPATH / FILENAME | string | app_config.dataSavePath / fileName |
+| FILESIZE | long | app_config.maxSaveSizeMB |
+| TrigSource/TrigMode/TrigPolarity/TrigLength/TrigWindowStart/TrigLevel/TrigPulseWidth/ExternalTrigPolarity/TrigPosition/TrigDelayTime/TrigDelayCorrection | long | DaqParameter 触发段 |
+| TRIGBASELINEMODE（仅 GMD） | long | GMD 基线模式（待对照 DaqParameter 字段） |
+| VoltageOffset/VoltageRange/WorkMode/IpGlobalRST/IpLogicRST/WaveDataEnable | long | DaqParameter |
+| High/Low（PD 激活；GMD 注释掉但键表支持） | long | 通道阈值 |
+| KX/KY/OffsetX/OffsetY/K/K1st/B1st | long | Process 有效数据提取段 |
+| INTEGRATIONSTART/INTEGRATIONEND（仅 GMD） | long | GMD 积分窗口（Process GMD 段） |
+| DownSample（仅 PD） | long | 降采样档（对应 DOWNSAMPLE 波形 PV） |
 
 ## TODO
-- [ ] 决策点 a/b/c 确认
-- [ ] pv_map.json 删 legacy 段 + gen_db.py 删 gen_legacy + 重新生成 db
-- [ ] main_epics.cpp 删 legacy 块 + 起停触发迁移（决策点 a）
-- [ ] 文档同步
-- [ ] sim 栈验收：新面 caget 全绿、旧名 no such PV、CTRL:start 起停 + 027.2
-      外部参数链路复验（实验站/ FEL 各一轮）
+- [ ] 键→配置映射表逐键落实（35 键对照 DaqParameter/app_config 现有字段，缺字段则补）
+- [ ] PD 参考代码 PV 命名族逐键比对（证伪/证实差异）
+- [ ] pv_map.json 重构 + gen_db.py + db 重生（373 → 231 + 新增配置面）
+- [ ] main_epics.cpp：删自创映射；增 readback 写 + CARDCONFIG 解析应用 + CHANGE 复位
+- [ ] gen_pydm.py / msm_app.py 适配
+- [ ] 文档同步（"兼容层"→"PV 面"）
+- [ ] sim 栈验收：
+      - PD 版 py_client 直连（Prefix.cfg 指 sim 前缀）：CARDCOUNT/CARDRUN1/
+        STARTACQ 起停/waveform+DOWNSAMPLE 读/特征值读
+      - GMD 现场版 py_client 直连（frame_format=gmd 配置）：INTEGRATION/
+        ABSOLUTEINTEGRATION 特征值读、配置键 28 项 readback
+      - CARDCONFIG 下发（TrigLength + SAVEPATH 各一）→ pending JSON 变更 +
+        CHANGE 复位 + 下次 start 生效
+      - 027.2 外部参数链路复验（FEL/实验站各一轮）
+      - 自创名 no such PV
