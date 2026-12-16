@@ -26,6 +26,9 @@ struct ChannelConfig {
     // GMD 积分范围（task 026）：通道级 SDK 配置项，空 = 不下发（PD 站不填即无行为）
     std::string integration_start;
     std::string integration_end;
+    // GMD 基线模式（task 028，同厂商 ChannelConfig::TrigBaselineMode）：
+    // 0=Fixed Baseline 1=Baseline Tracking；DS 侧暂不消费，readback 保真
+    std::string trig_baseline_mode = "Fixed Baseline";
 
     std::string voltage_range = "1000";
     std::string voltage_offset = "0";

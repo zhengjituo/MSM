@@ -43,6 +43,7 @@ const std::vector<std::string>& editableKeysImpl() {
         "VoltageRange", "DeadTime", "IpGlobalRST", "IpLogicRST", "WorkMode",
         "WaveDataEnable", "ValueThresholdHigh", "ValueThresholdLow",
         "K", "Kx", "Ky", "OffsetX", "OffsetY", "K1st", "B1st",
+        "TrigBaselineMode", "IntegrationStart", "IntegrationEnd",
         "runEnable",
     };
     return keys;
@@ -61,6 +62,7 @@ const std::map<std::string, std::vector<std::string>>& enumsImpl() {
         {"WaveDataEnable", {"0","1"}},
         {"IpGlobalRST", {"0","1"}},
         {"IpLogicRST", {"0","1"}},
+        {"TrigBaselineMode", {"Fixed Baseline","Baseline Tracking"}},
     };
     return opts;
 }

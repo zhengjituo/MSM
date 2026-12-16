@@ -173,6 +173,8 @@ bool ConfigImpl::loadFromJsonString(const std::string& json) {
 
                 ch.integration_start = findValue(chb, "IntegrationStart");
                 ch.integration_end   = findValue(chb, "IntegrationEnd");
+                ch.trig_baseline_mode = findValue(chb, "TrigBaselineMode");
+                if (ch.trig_baseline_mode.empty()) ch.trig_baseline_mode = "Fixed Baseline";
 
                 ch.voltage_range = findValue(chb, "VoltageRange");
                 ch.voltage_offset = findValue(chb, "VoltageOffset");
@@ -306,6 +308,7 @@ bool ConfigImpl::saveToJson(const std::string& path) const {
                     f << "                        \"IntegrationStart\": \"" << ch.integration_start << "\",\n";
                 if (!ch.integration_end.empty())
                     f << "                        \"IntegrationEnd\": \"" << ch.integration_end << "\",\n";
+                f << "                        \"TrigBaselineMode\": \"" << ch.trig_baseline_mode << "\",\n";
                 f << "                        \"ValueThresholdHigh\": \"" << ch.value_threshold_high << "\",\n";
                 f << "                        \"ValueThresholdLow\": \"" << ch.value_threshold_low << "\",\n";
                 f << "                        \"VoltageOffset\": \"" << ch.voltage_offset << "\",\n";
@@ -396,6 +399,7 @@ std::map<std::string, std::string> ConfigImpl::toKeyValues() const {
             kv[chPrefix + "TrigWindowStart"] = ch.trig_window_start;
             kv[chPrefix + "IntegrationStart"] = ch.integration_start;
             kv[chPrefix + "IntegrationEnd"] = ch.integration_end;
+            kv[chPrefix + "TrigBaselineMode"] = ch.trig_baseline_mode;
 
             kv[chPrefix + "VoltageRange"] = ch.voltage_range;
             kv[chPrefix + "VoltageOffset"] = ch.voltage_offset;
