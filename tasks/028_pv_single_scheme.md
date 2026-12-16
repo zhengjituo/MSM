@@ -5,6 +5,10 @@
   **我方是替代者，必须向现场命名对齐**，PV 名只保留一种
 - 命名 = pre.cfg 前缀（与参考代码同一机制，部署按装置改）+ 全大写名（无冒号、无 $(I)）
 - **INTEGRATION/ABSOLUTEINTEGRATION 保留**——GMD pyclient 在用的特征值名
+- **PV 名层建 GMD∪PD 全集**（2026-12-16 补充）：所有装置统一建全套名字
+  （8 特征值含积分、波形含 DOWNSAMPLE、35 配置键、全部静态/控制 PV），
+  值按帧模式定（PD 积分轮空 0、GMD 有值；模式键互不干扰）；
+  **前缀组合后区分装置**——db 一份模板，换装置只改 pre.cfg
 - 要点：匹配现场现有 pyDM / py_client 用法
 
 ## 现场用法取证（三来源）
@@ -43,17 +47,35 @@
 ### 4. PD 参考代码（/home/zkcx/Program_PD/…/qtProgram/）
 - 待核对（预期同命名族；开工时逐键比对）
 
-## 配置键全集（已验证：两版 py_client config_items 元组逐行比对，2026-12-16）
-PV readback 名 = `CARD{c}CHANNEL{ch}{KEY}`；zkcx.cfg 两版**逐字节相同**（26 文件级键，
-与 PV 键集合不同，PV 键以 config_items 第二元素为准）。
-- **共同 25**：SAVE、SAVEPATH(string)、FILENAME(string)、FILESIZE、RunEnable、
-  TrigSource、TrigMode、TrigPolarity、TrigLength、TrigWindowStart、TrigLevel、
-  TrigPulseWidth、ExternalTrigPolarity、TrigPosition、TrigDelayTime、VoltageOffset、
-  VoltageRange、WaveDataEnable、KX、KY、OffsetX、OffsetY、K、K1st、B1st
-- **仅 PD 7**：DownSample、TrigDelayCorrection、IpGlobalRST、IpLogicRST、WorkMode、
-  High、Low
-- **仅 GMD 3**：TRIGBASELINEMODE、INTEGRATIONSTART、INTEGRATIONEND
-- **并集 35**（我方 readback PV 按并集建，GMD 现场缺 PD 键不碍事，PV 恒默认值）
+## 配置键全集（定稿 2026-12-16，四方交叉验证）
+PV readback 名 = `CARD{c}CHANNEL{ch}{KEY}`。来源四方全部对上：
+① 两版 py_client config_items（PV 键 = 元组第二元素）
+② GMD 厂商 epics_pv_monitor.h KParamNames（30 键）
+③ PD 厂商 epics_pv_monitor.h KParamNames（30 键）
+④ 厂商 K*ValueMap（card_parameter_define.h）= 客户端 combo data = 我方 module_daq 映射表
+
+- **厂商并集 33**：共同 27（TRIGSOURCE/TRIGMODE/TRIGPOLARITY/TRIGLENGTH/
+  TRIGWINDOWSTART/TRIGLEVEL/TRIGPULSEWIDTH/EXTERNALTRIGPOLARITY/TRIGPOSITION/
+  TRIGDELAYTIME/VOLTAGEOFFSET/VOLTAGERANGE/DEADTIME/IPGLOBALRST/IPLOGICRST/
+  WORKMODE/WAVEDATAENABLE/HIGH/LOW/KX/KY/OFFSETX/OFFSETY/K/K1ST/B1ST/RUNENABLE）
+  + 仅 GMD 3（TRIGBASELINEMODE、INTEGRATIONSTART、INTEGRATIONEND）
+  + 仅 PD 3（DOWNSAMPLE、TRIGDELAYCORRECTION、FINITETRIGNUM）
+- **客户端另加存储 4**：SAVE、SAVEPATH(string)、FILENAME(string)、FILESIZE
+  （走同一 CARDCONFIG 通道）
+- **全集 37 键**，按用户"全集"决策所有装置统一建；PV 一律 longin/longout
+  （SAVEPATH/FILENAME=stringin/stringout）
+
+### 枚举 int↔配置串（PV 值=SDK 硬件值，非 combo index；客户端 currentData() 已证）
+| KEY | int → 配置串 |
+|---|---|
+| TRIGSOURCE | 1=localChannel 2=localBoard 4=global 8=external 16=force 32=cycle（同 mapTrigSource） |
+| TRIGMODE | 2=normal 4=autoMode |
+| TRIGPOLARITY | 0=Falling 1=Rising |
+| EXTERNALTRIGPOLARITY | 0=FallingE 1=RisingE（客户端 line_num 直输） |
+| WORKMODE | 0=vpp 1=vmin 2=vmax 3=sum_th_h 4=sum_th_l（KWorkModeMap） |
+| DOWNSAMPLE | 1=1GSa/s 2=500MSa/s 4=250MSa/s 8=125MSa/s 16=62.5MSa/s 32=31.25MSa/s（KDownSampleMap） |
+| TRIGBASELINEMODE | 0=固定基线 1=基线跟踪 |
+| 余 | 直值（RUNENABLE/SAVE 0-1；VOLTAGERANGE 1000/2000；HIGH/LOW/KX..B1ST 数值直传，float 字段按整型截断——客户端自身行为即整型） |
 
 ## 对照现状（msm_pvs.db 373 条）
 | 段 | 条数 | 处置 |
@@ -82,23 +104,39 @@ PV readback 名 = `CARD{c}CHANNEL{ch}{KEY}`；zkcx.cfg 两版**逐字节相同**
    （它不是兼容层，是主面）
 6. 配置双入口不变：WebUI 编辑器走 JSON，py_client 走 PV，同一配置存储
 
-## 键→配置映射（开工时逐键填，语义对照 DaqParameter/app_config 现有字段）
-| KEY | 类型 | 映射到（预判） |
+## 键→配置字段映射（定稿 2026-12-16）
+逐通道键 → `DaqParameter.Cards.Card#N.Channels.Channel#M.*`：
+| KEY | 配置字段 | 备注 |
 |---|---|---|
-| SAVE / RunEnable | long | app_config.startStorage / 通道 runEnable |
-| SAVEPATH / FILENAME | string | app_config.dataSavePath / fileName |
-| FILESIZE | long | app_config.maxSaveSizeMB |
-| TrigSource/TrigMode/TrigPolarity/TrigLength/TrigWindowStart/TrigLevel/TrigPulseWidth/ExternalTrigPolarity/TrigPosition/TrigDelayTime/TrigDelayCorrection | long | DaqParameter 触发段 |
-| TRIGBASELINEMODE（仅 GMD） | long | GMD 基线模式（待对照 DaqParameter 字段） |
-| VoltageOffset/VoltageRange/WorkMode/IpGlobalRST/IpLogicRST/WaveDataEnable | long | DaqParameter |
-| High/Low（PD 激活；GMD 注释掉但键表支持） | long | 通道阈值 |
-| KX/KY/OffsetX/OffsetY/K/K1st/B1st | long | Process 有效数据提取段 |
-| INTEGRATIONSTART/INTEGRATIONEND（仅 GMD） | long | GMD 积分窗口（Process GMD 段） |
-| DownSample（仅 PD） | long | 降采样档（对应 DOWNSAMPLE 波形 PV） |
+| RUNENABLE | runEnable | bool↔0/1 |
+| TRIGSOURCE/TRIGMODE/TRIGPOLARITY | trig_source/trig_mode/trig_polarity | 上表枚举 |
+| TRIGLENGTH/TRIGWINDOWSTART/TRIGLEVEL/TRIGPULSEWIDTH/TRIGPOSITION/TRIGDELAYTIME | trig_length 等同名 | 直值 |
+| EXTERNALTRIGPOLARITY | external_trig_polarity | 0/1↔FallingE/RisingE |
+| VOLTAGEOFFSET/VOLTAGERANGE | voltage_offset/voltage_range | 直值 |
+| DEADTIME | dead_time | |
+| FINITETRIGNUM | finite_trig_num | |
+| IPGLOBALRST/IPLOGICRST | ip_global_rst/ip_logic_rst | 0/1 |
+| WORKMODE | work_mode | 上表枚举 |
+| WAVEDATAENABLE | wave_data_enable | 0/1 |
+| HIGH/LOW | value_threshold_high/low | float 字段，整型截断（同客户端行为） |
+| KX/KY/OFFSETX/OFFSETY/K/K1ST/B1ST | kx/ky/offsetx/offsety/k/k1st/b1st | 同上 |
+| DOWNSAMPLE | down_sample | 上表枚举 |
+| TRIGDELAYCORRECTION | **app_config.trigDelayTimeFix（全局）** | 同厂商 softwarePara；逐通道 PV 读全局值 |
+| TRIGBASELINEMODE | **新字段 trig_baseline_mode**（默认 0） | GMD 基线模式 |
+| INTEGRATIONSTART/INTEGRATIONEND | **新字段 integration_start/end**（默认 0） | GMD 积分窗口（硬件参数，我方帧解析已含积分特征值） |
+
+全局键 → `app_config.*`：
+| KEY | 配置字段 |
+|---|---|
+| SAVE | startStorage（bool） |
+| SAVEPATH | dataSavePath |
+| FILENAME | fileName |
+| FILESIZE | maxSaveSizeMB |
 
 ## TODO
-- [ ] 键→配置映射表逐键落实（35 键对照 DaqParameter/app_config 现有字段，缺字段则补）
-- [ ] PD 参考代码 PV 命名族逐键比对（证伪/证实差异）
+- [ ] 新配置字段：trig_baseline_mode / integration_start / integration_end
+      （config_impl 解析/序列化 + 通道键清单；DAQ 侧暂不消费，readback 保真即可）
+- [ ] pv_map.json 重构 + gen_db.py + db 重生
 - [ ] pv_map.json 重构 + gen_db.py + db 重生（373 → 231 + 新增配置面）
 - [ ] main_epics.cpp：删自创映射；增 readback 写 + CARDCONFIG 解析应用 + CHANGE 复位
 - [ ] gen_pydm.py / msm_app.py 适配
