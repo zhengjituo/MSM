@@ -16,17 +16,32 @@
 
 ```
 SimDAQ / ModuleDAQ（产生帧）
-    → ring buffer（SPSC lock-free）
+    → DAQ ring（SPSC lock-free，每通道）
     → ModuleProcess / ModuleProcessFull（peek + 解析）
-    → SaveBatchAll MSG
+    → saveRing / ring2（SPSC，RingSizeMB/通道，默认 512MB）
     → ModuleStorage（fwrite 存盘）
 ```
 
 硬件模式下：
 ```
 3010 触发卡（时序控制）
-  └→ 1073 采集卡（4 通道）→ ring buffer → Process → Storage
+  └→ 1073 采集卡（4 通道）→ DAQ ring → Process → saveRing → Storage
 ```
+
+### 为什么数据面有 saveRing（ring2）
+
+Storage 不直接消费 DAQ ring，中间多一级 ring（saveRing，即 ring2）：
+
+1. **SPSC 约束**：DAQ ring 是单生产者单消费者，Process 是它的唯一消费者；
+   Storage 再要一份数据就是第二消费者，多消费者 ring 需要重设计
+2. **背压隔离**：磁盘是全链最慢、最不稳定的环节。各级 ring 均为
+   "满即丢、永不阻塞"：DAQ ring 写端满即丢；saveRing 满时 Process 跳过
+   该批（记日志）；Storage 满时丢弃。磁盘卡顿被限制在存盘路径的丢弃
+   行为里，采集环（DAQ 线程）不被消费者速度拖住；若 Storage 直接消费
+   DAQ ring，磁盘背压会直接耦进采集环（盘慢 → ring 被慢消费者拖住 → ovf 丢帧）
+3. **代价可控**：多一次整批拷贝（Process→saveRing→Storage）+
+   RingSizeMB/通道 RAM；实测（双卡 8ch）存盘路径开/关差约 0.7 核
+   （2.2→1.5 核，详见 module_storage.md 保存开关一节）
 
 ## 模块一览
 
