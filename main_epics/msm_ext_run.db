@@ -1,21 +1,17 @@
 # ─────────────────────────────────────────────────────────────────────
 # task 027.2：外部 run 参数 PV 的 sim 代管
 #
-# 现场这些 PV 来自外部 DAA IOC（BE-FEL2-*）与本机 IOC 的 EXTINFO；
-# sim 没有外部 IOC，这里在本地 softIoc 里代管，让桥的 027.2 读取链路
-# 可测。默认 EXTINFO=0 → FEL2（日常启动行为不变），验收时 caput 切 1。
+# 现场这些 PV 来自外部 DAA IOC（BE-FEL2-*）；${P}EXTINFO 已进主库
+# msm_pvs.db（task 028 全集，bo 记录，同 GMD 厂商 db）。
+# sim 没有外部 IOC，这里在本地 softIoc 里代管 BE-FEL2-* 几条，让桥的
+# 027.2 读取链路可测。
 #
 # 桥读法（main_epics.cpp fetchExtRunParams）：
-#   ${P}EXTINFO              DBR_LONG   → 0=FEL2 / 非0=实验站
+#   ${P}EXTINFO              bo → 0=FEL2 / 非0=实验站（主库）
 #   BE-FEL2-DAA:RUNMODE      DBR_STRING → AMO_COL/AMO_MBS/SES_TAP/SES_PEM/SSS
 #   BE-FEL2-<BEAM>:RUNID     DBR_LONG   → 1..99999
 #   BE-FEL2-<BEAM>:PROPOSALID DBR_LONG  → >0 → p%06d
 # ─────────────────────────────────────────────────────────────────────
-
-record(longout, "$(P)EXTINFO") {
-    field(DESC, "0=FEL2 else ext run, task 027.2")
-    field(VAL, "0")
-}
 
 record(stringout, "BE-FEL2-DAA:RUNMODE") {
     field(DESC, "external beamline mode")

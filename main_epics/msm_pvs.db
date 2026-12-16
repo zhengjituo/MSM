@@ -2,1265 +2,36 @@
 # msm_pvs.db —— 由 gen_db.py 从 pv_map.json 生成，请勿手改
 # source: config/pv_map.json
 # 加载方式:
-#   softIoc -m "P=MSM:,I=" -d msm_pvs.db
+#   softIoc -m "P=BE-FEL1-HSS:ADC-1:" -d msm_pvs.db
 # ============================================================
 
-# ---- group fast (10 Hz) ----
-record(ai, "$(P)$(I)Process:x_pos") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "3")
-    field(EGU,  "mm")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:y_pos") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "3")
-    field(EGU,  "mm")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:intensity") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "3")
-    field(EGU,  "a.u.")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-# ---- group slow (2 Hz) ----
-record(ai, "$(P)$(I)Process:batch_no") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:frame_index") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch1_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch2_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch3_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch4_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch5_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch6_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch7_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch8_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch1_overflow") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch2_overflow") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch3_overflow") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch4_overflow") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch5_overflow") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch6_overflow") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch7_overflow") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch8_overflow") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch1_sdk_drops") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch1_ring_drop_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch1_sdk_buf_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch2_sdk_drops") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch2_ring_drop_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch2_sdk_buf_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch3_sdk_drops") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch3_ring_drop_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch3_sdk_buf_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch4_sdk_drops") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch4_ring_drop_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch4_sdk_buf_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch5_sdk_drops") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch5_ring_drop_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch5_sdk_buf_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch6_sdk_drops") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch6_ring_drop_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch6_sdk_buf_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch7_sdk_drops") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch7_ring_drop_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch7_sdk_buf_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch8_sdk_drops") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch8_ring_drop_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)DAQ:ch8_sdk_buf_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch1_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch1_batches") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch1_trig_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch1_bunch_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch1_min") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch1_max") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch1_sum_l") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch1_sum_h") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch1_vpp") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch2_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch2_batches") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch2_trig_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch2_bunch_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch2_min") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch2_max") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch2_sum_l") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch2_sum_h") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch2_vpp") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch3_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch3_batches") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch3_trig_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch3_bunch_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch3_min") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch3_max") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch3_sum_l") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch3_sum_h") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch3_vpp") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch4_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch4_batches") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch4_trig_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch4_bunch_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch4_min") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch4_max") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch4_sum_l") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch4_sum_h") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch4_vpp") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch5_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch5_batches") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch5_trig_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch5_bunch_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch5_min") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch5_max") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch5_sum_l") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch5_sum_h") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch5_vpp") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch6_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch6_batches") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch6_trig_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch6_bunch_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch6_min") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch6_max") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch6_sum_l") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch6_sum_h") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch6_vpp") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch7_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch7_batches") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch7_trig_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch7_bunch_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch7_min") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch7_max") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch7_sum_l") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch7_sum_h") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch7_vpp") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch8_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch8_batches") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch8_trig_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch8_bunch_id") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch8_min") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch8_max") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch8_sum_l") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch8_sum_h") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Process:ch8_vpp") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "4")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Storage:ch1_consumed_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Storage:ch2_consumed_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Storage:ch3_consumed_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Storage:ch4_consumed_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Storage:ch5_consumed_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Storage:ch6_consumed_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Storage:ch7_consumed_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-record(ai, "$(P)$(I)Storage:ch8_consumed_frames") {
-    field(DTYP, "Soft Channel")
-    field(PREC, "0")
-    field(EGU,  "count")
-    field(LOPR, "-1e9")
-    field(HOPR, "1e9")
-    field(ADEL, "0")
-    field(SCAN, "Passive")
-}
-
-# ---- group wave (5 Hz) ----
-record(waveform, "$(P)$(I)Process:wave_ch1") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "4096")
-    field(FTVL, "ULONG")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)$(I)Process:wave_ch2") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "4096")
-    field(FTVL, "ULONG")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)$(I)Process:wave_ch3") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "4096")
-    field(FTVL, "ULONG")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)$(I)Process:wave_ch4") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "4096")
-    field(FTVL, "ULONG")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)$(I)Process:wave_ch5") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "4096")
-    field(FTVL, "ULONG")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)$(I)Process:wave_ch6") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "4096")
-    field(FTVL, "ULONG")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)$(I)Process:wave_ch7") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "4096")
-    field(FTVL, "ULONG")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)$(I)Process:wave_ch8") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "4096")
-    field(FTVL, "ULONG")
-    field(SCAN, "Passive")
-}
-
-# ---- legacy (task 025, ZkcxClient 兼容层) ----
+# ---- site: 现场 PV 面（GMD∪PD 全集，同厂商 ZkcxIOC.db）----
 record(waveform, "$(P)CARDCOUNT") {
     field(DTYP, "Soft Channel")
     field(NELM, "1")
     field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)STARTACQ") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)HANDSHAKE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "UCHAR")
+    field(SCAN, "Passive")
+}
+
+record(bo, "$(P)EXTINFO") {
+    field(DESC, "Use external runID proposalID info")
+    field(DTYP, "Soft Channel")
+    field(ZNAM, "False")
+    field(ONAM, "True")
     field(SCAN, "Passive")
 }
 
@@ -1271,24 +42,10 @@ record(waveform, "$(P)CARD1") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD2") {
+record(waveform, "$(P)CARD1LIGHT") {
     field(DTYP, "Soft Channel")
     field(NELM, "1")
-    field(FTVL, "LONG")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD3") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "LONG")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD4") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "LONG")
+    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -1306,17 +63,24 @@ record(waveform, "$(P)CARD1OFFSETY") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD1LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
 record(waveform, "$(P)CARDRUN1") {
     field(DTYP, "Soft Channel")
     field(NELM, "1")
     field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -1334,17 +98,24 @@ record(waveform, "$(P)CARD2OFFSETY") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD2LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
 record(waveform, "$(P)CARDRUN2") {
     field(DTYP, "Soft Channel")
     field(NELM, "1")
     field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -1362,17 +133,24 @@ record(waveform, "$(P)CARD3OFFSETY") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD3LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
 record(waveform, "$(P)CARDRUN3") {
     field(DTYP, "Soft Channel")
     field(NELM, "1")
     field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -1390,13 +168,6 @@ record(waveform, "$(P)CARD4OFFSETY") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD4LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
 record(waveform, "$(P)CARDRUN4") {
     field(DTYP, "Soft Channel")
     field(NELM, "1")
@@ -1404,24 +175,10 @@ record(waveform, "$(P)CARDRUN4") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD1CHANNEL1OFFSETX") {
+record(waveform, "$(P)CARD1CHANNEL1") {
     field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD1CHANNEL1OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD1CHANNEL1LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
+    field(NELM, "1048576")
+    field(FTVL, "UCHAR")
     field(SCAN, "Passive")
 }
 
@@ -1488,31 +245,31 @@ record(waveform, "$(P)CARD1CHANNEL1DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD1CHANNEL1") {
+record(waveform, "$(P)CARD1CHANNEL1OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD1CHANNEL2OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD1CHANNEL2OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD1CHANNEL2LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -1579,31 +336,31 @@ record(waveform, "$(P)CARD1CHANNEL2DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD1CHANNEL2") {
+record(waveform, "$(P)CARD1CHANNEL2OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD1CHANNEL3OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD1CHANNEL3OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD1CHANNEL3LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -1670,31 +427,31 @@ record(waveform, "$(P)CARD1CHANNEL3DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD1CHANNEL3") {
+record(waveform, "$(P)CARD1CHANNEL3OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD1CHANNEL4OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD1CHANNEL4OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD1CHANNEL4LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -1761,31 +518,31 @@ record(waveform, "$(P)CARD1CHANNEL4DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD1CHANNEL4") {
+record(waveform, "$(P)CARD1CHANNEL4OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD2CHANNEL1OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD2CHANNEL1OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD2CHANNEL1LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -1852,31 +609,31 @@ record(waveform, "$(P)CARD2CHANNEL1DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD2CHANNEL1") {
+record(waveform, "$(P)CARD2CHANNEL1OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD2CHANNEL2OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD2CHANNEL2OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD2CHANNEL2LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -1943,31 +700,31 @@ record(waveform, "$(P)CARD2CHANNEL2DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD2CHANNEL2") {
+record(waveform, "$(P)CARD2CHANNEL2OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD2CHANNEL3OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD2CHANNEL3OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD2CHANNEL3LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -2034,31 +791,31 @@ record(waveform, "$(P)CARD2CHANNEL3DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD2CHANNEL3") {
+record(waveform, "$(P)CARD2CHANNEL3OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD2CHANNEL4OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD2CHANNEL4OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD2CHANNEL4LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -2125,31 +882,31 @@ record(waveform, "$(P)CARD2CHANNEL4DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD2CHANNEL4") {
+record(waveform, "$(P)CARD2CHANNEL4OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD3CHANNEL1OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD3CHANNEL1OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD3CHANNEL1LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -2216,31 +973,31 @@ record(waveform, "$(P)CARD3CHANNEL1DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD3CHANNEL1") {
+record(waveform, "$(P)CARD3CHANNEL1OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD3CHANNEL2OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD3CHANNEL2OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD3CHANNEL2LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -2307,31 +1064,31 @@ record(waveform, "$(P)CARD3CHANNEL2DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD3CHANNEL2") {
+record(waveform, "$(P)CARD3CHANNEL2OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD3CHANNEL3OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD3CHANNEL3OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD3CHANNEL3LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -2398,31 +1155,31 @@ record(waveform, "$(P)CARD3CHANNEL3DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD3CHANNEL3") {
+record(waveform, "$(P)CARD3CHANNEL3OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD3CHANNEL4OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD3CHANNEL4OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD3CHANNEL4LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -2489,31 +1246,31 @@ record(waveform, "$(P)CARD3CHANNEL4DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD3CHANNEL4") {
+record(waveform, "$(P)CARD3CHANNEL4OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD4CHANNEL1OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD4CHANNEL1OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD4CHANNEL1LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -2580,31 +1337,31 @@ record(waveform, "$(P)CARD4CHANNEL1DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD4CHANNEL1") {
+record(waveform, "$(P)CARD4CHANNEL1OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD4CHANNEL2OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD4CHANNEL2OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD4CHANNEL2LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -2671,31 +1428,31 @@ record(waveform, "$(P)CARD4CHANNEL2DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD4CHANNEL2") {
+record(waveform, "$(P)CARD4CHANNEL2OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD4CHANNEL3OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD4CHANNEL3OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD4CHANNEL3LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -2762,31 +1519,31 @@ record(waveform, "$(P)CARD4CHANNEL3DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD4CHANNEL3") {
+record(waveform, "$(P)CARD4CHANNEL3OFFSETX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3LIGHT") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "DOUBLE")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4") {
     field(DTYP, "Soft Channel")
     field(NELM, "1048576")
     field(FTVL, "UCHAR")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD4CHANNEL4OFFSETX") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD4CHANNEL4OFFSETY") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
-    field(SCAN, "Passive")
-}
-
-record(waveform, "$(P)CARD4CHANNEL4LIGHT") {
-    field(DTYP, "Soft Channel")
-    field(NELM, "1")
-    field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
@@ -2853,86 +1610,3848 @@ record(waveform, "$(P)CARD4CHANNEL4DOWNSAMPLE") {
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)CARD4CHANNEL4") {
+record(waveform, "$(P)CARD4CHANNEL4OFFSETX") {
     field(DTYP, "Soft Channel")
-    field(NELM, "1048576")
-    field(FTVL, "UCHAR")
+    field(NELM, "1")
+    field(FTVL, "LONG")
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)STARTACQ") {
+record(waveform, "$(P)CARD4CHANNEL4OFFSETY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4LIGHT") {
     field(DTYP, "Soft Channel")
     field(NELM, "1")
     field(FTVL, "DOUBLE")
     field(SCAN, "Passive")
 }
 
-record(waveform, "$(P)HANDSHAKE") {
+# ---- config: CARDCONFIG 协议 + 逐通道配置 PV（37 键全集）----
+record(waveform, "$(P)CARDCONFIG") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "100000")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARDCONFIGCHANGE") {
     field(DTYP, "Soft Channel")
     field(NELM, "1")
-    field(FTVL, "UCHAR")
+    field(FTVL, "LONG")
     field(SCAN, "Passive")
 }
 
-# ---- control (PyDM -> bridge -> IPC) ----
-record(bo, "$(P)$(I)CTRL:start") {
+record(waveform, "$(P)CARD1CHANNEL1RUNENABLE") {
     field(DTYP, "Soft Channel")
-    field(ZNAM, "Idle")
-    field(ONAM, "Go")
+    field(NELM, "1")
+    field(FTVL, "LONG")
     field(SCAN, "Passive")
 }
 
-record(bo, "$(P)$(I)CTRL:stop") {
+record(waveform, "$(P)CARD1CHANNEL1TRIGSOURCE") {
     field(DTYP, "Soft Channel")
-    field(ZNAM, "Idle")
-    field(ONAM, "Go")
+    field(NELM, "1")
+    field(FTVL, "LONG")
     field(SCAN, "Passive")
 }
 
-record(bo, "$(P)$(I)CTRL:quit") {
+record(waveform, "$(P)CARD1CHANNEL1TRIGMODE") {
     field(DTYP, "Soft Channel")
-    field(ZNAM, "Idle")
-    field(ONAM, "Go")
+    field(NELM, "1")
+    field(FTVL, "LONG")
     field(SCAN, "Passive")
 }
 
-record(bo, "$(P)$(I)CTRL:save_enable") {
+record(waveform, "$(P)CARD1CHANNEL1TRIGPOLARITY") {
     field(DTYP, "Soft Channel")
-    field(ZNAM, "Disable")
-    field(ONAM, "Enable")
+    field(NELM, "1")
+    field(FTVL, "LONG")
     field(SCAN, "Passive")
 }
 
-record(stringout, "$(P)$(I)CTRL:msg") {
+record(waveform, "$(P)CARD1CHANNEL1TRIGLENGTH") {
     field(DTYP, "Soft Channel")
-    field(VAL, "")
+    field(NELM, "1")
+    field(FTVL, "LONG")
     field(SCAN, "Passive")
 }
 
-record(longout, "$(P)$(I)CTRL:set_frame_index") {
+record(waveform, "$(P)CARD1CHANNEL1TRIGWINDOWSTART") {
     field(DTYP, "Soft Channel")
-    field(VAL, "-1")
+    field(NELM, "1")
+    field(FTVL, "LONG")
     field(SCAN, "Passive")
 }
 
-record(bi, "$(P)$(I)CTRL:backend_alive") {
+record(waveform, "$(P)CARD1CHANNEL1TRIGLEVEL") {
     field(DTYP, "Soft Channel")
-    field(ZNAM, "Off")
-    field(ONAM, "On")
+    field(NELM, "1")
+    field(FTVL, "LONG")
     field(SCAN, "Passive")
 }
 
-record(bi, "$(P)$(I)CTRL:daq_running") {
+record(waveform, "$(P)CARD1CHANNEL1TRIGPULSEWIDTH") {
     field(DTYP, "Soft Channel")
-    field(ZNAM, "Off")
-    field(ONAM, "On")
+    field(NELM, "1")
+    field(FTVL, "LONG")
     field(SCAN, "Passive")
 }
 
-record(stringin, "$(P)$(I)CTRL:resp") {
+record(waveform, "$(P)CARD1CHANNEL1EXTERNALTRIGPOLARITY") {
     field(DTYP, "Soft Channel")
-    field(VAL, "")
+    field(NELM, "1")
+    field(FTVL, "LONG")
     field(SCAN, "Passive")
 }
 
-# total records: 373
+record(waveform, "$(P)CARD1CHANNEL1TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL1FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL2FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL3FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD1CHANNEL4FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL1FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL2FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL3FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD2CHANNEL4FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL1FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL2FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL3FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD3CHANNEL4FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL1FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL2FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL3FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4RUNENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4TRIGSOURCE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4TRIGMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4TRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4TRIGLENGTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4TRIGWINDOWSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4TRIGLEVEL") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4TRIGPULSEWIDTH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4EXTERNALTRIGPOLARITY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4TRIGPOSITION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4TRIGDELAYTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4TRIGDELAYCORRECTION") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4TRIGBASELINEMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4FINITETRIGNUM") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4VOLTAGEOFFSET") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4VOLTAGERANGE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4DEADTIME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4IPGLOBALRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4IPLOGICRST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4WORKMODE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4WAVEDATAENABLE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4HIGH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4LOW") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4KX") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4KY") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4K") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4K1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4B1ST") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4INTEGRATIONSTART") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4INTEGRATIONEND") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4SAVE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4SAVEPATH") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4FILENAME") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "CHAR")
+    field(SCAN, "Passive")
+}
+
+record(waveform, "$(P)CARD4CHANNEL4FILESIZE") {
+    field(DTYP, "Soft Channel")
+    field(NELM, "1024")
+    field(FTVL, "LONG")
+    field(SCAN, "Passive")
+}
+
+# total records: 778

@@ -94,6 +94,9 @@ fi
     --map "$ROOT/config/pv_map.json" \
     --prefix-cfg "$CFG" \
     --app-config "$ROOT/config/app_initial_config.json" \
+    --pending-config "$ROOT/config/app_pending_config.json" \
+    --runtime-config "$ROOT/config/app_runtime_config.json" \
+    --cfg-cli "$ROOT/main_cli/build/msm_cli_config" \
     --ipc "$(python3 -c "import json;print(json.load(open('$ROOT/config/pv_map.json'))['ipc'])" )" \
     > /tmp/msm_epics.log 2>&1 &
 EPICS_PID=$!

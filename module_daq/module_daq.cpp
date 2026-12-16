@@ -71,9 +71,11 @@ static std::string mapTrigSource(const std::string& v) {
 }
 
 // TrigMode 配置名 → SDK 数值：厂商 demo 的 global 触发用例硬编码 "2"
-//（demo 配置 JSON 里写 "normal"，但其 C++ 路径传的是数字）
+//（demo 配置 JSON 里写 "normal"，但其 C++ 路径传的是数字）；
+// autoMode=4 同厂商 KTrigModeAndValueMap / py_client combo data
 static std::string mapTrigMode(const std::string& v) {
     if (v == "normal") return "2";
+    if (v == "autoMode") return "4";
     return v;
 }
 

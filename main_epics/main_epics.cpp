@@ -32,7 +32,10 @@
 #include <poll.h>
 #include <signal.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/un.h>
+#include <sys/wait.h>
+#include <cctype>
 #include <unistd.h>
 
 #include <nlohmann/json.hpp>
@@ -166,33 +169,31 @@ struct PvEntry {
 struct Group {
     std::string name;
     double rateHz = 10;
-    std::vector<PvEntry> vars;
+    std::deque<PvEntry> vars;   // deque：指针稳定（静态 PV / 配置 PV 存指针）
     int periodMs = 1000;
     bool isWave = false;
+    bool isCfg = false;          // 配置 PV 组：由 writeCfgReadback 写，不走 status 轮询
     size_t waveNelm = 4096;
     std::vector<int> waveChannels;
 };
 
 // ─── 控制通道（PyDM → 桥 → IPC）──────────────────────────────
-// 输入 PV 由桥订阅（bo / stringout），输出 PV 由桥写（bi / stringin）。
-// 输入事件先进队列，主循环统一处理：一是不在 CA 回调线程里做阻塞 IPC，
-// 二是保证与状态轮询共享同一个 IPCClient（该 client 不是线程安全的）。
-enum CtrlKind { CK_CMD = 0, CK_SAVE = 1, CK_MSG = 2, CK_FRAME = 3,
-                CK_STARTACQ = 4, CK_HANDSHAKE = 5 };
+// 输入 PV 由桥订阅。输入事件先进队列，主循环统一处理：一是不在 CA 回调
+// 线程里做阻塞 IPC，二是保证与状态轮询共享同一个 IPCClient（该 client
+// 不是线程安全的）。task 028 起控制面只剩现场用法：STARTACQ / HANDSHAKE
+// （自创 CTRL:* 命令面已随 028 删除）。
+enum CtrlKind { CK_STARTACQ = 4, CK_HANDSHAKE = 5 };
 
 struct CtrlIn {
     size_t pvIdx = 0;       // 在 g_ctrlAll 里的下标
-    CtrlKind kind = CK_CMD;
-    std::string cmd;        // CK_CMD: 命令；CK_SAVE: 置 1 时的命令
-    std::string cmdOff;     // CK_SAVE: 置 0 时的命令
+    CtrlKind kind = CK_STARTACQ;
     bool seenInitial = false;
     evid sub = nullptr;
 };
 
-static std::deque<PvEntry> g_ctrlAll;                      // 全部控制 PV（地址稳定）
+static std::deque<PvEntry> g_ctrlAll;                      // 控制 PV（地址稳定）
 static std::vector<CtrlIn> g_ctrlIns;                      // 输入
 static std::map<std::string, size_t> g_ctrlInIdx;          // pv 名 → 下标
-static std::map<std::string, PvEntry*> g_ctrlOut;          // "resp" 等 → 输出项
 static std::mutex g_ctrlMux;
 static std::deque<std::pair<std::string, std::string>> g_ctrlQueue;  // (pv, 值)
 static std::string g_extInfoPv;   // task 027.2: ${P}EXTINFO（main 里展开）
@@ -271,7 +272,7 @@ static void connectCb(struct connection_handler_args args) {
         std::cout << "[epics] connected: " << e->pv << "\n";
 }
 
-static bool caInit(std::vector<Group>& groups) {
+static bool caInit(std::deque<Group>& groups) {
     if (ca_context_create(ca_enable_preemptive_callback) != ECA_NORMAL) {
         std::cerr << "[epics] ca_context_create failed\n";
         return false;
@@ -329,7 +330,7 @@ static bool caInit(std::vector<Group>& groups) {
     return conn > 0;
 }
 
-static void caShutdown(std::vector<Group>& groups) {
+static void caShutdown(std::deque<Group>& groups) {
     for (auto& g : groups)
         for (auto& e : g.vars)
             if (e.chan) ca_clear_channel(e.chan);
@@ -488,11 +489,9 @@ static void ctrlSubscribe() {
             std::cerr << "[epics] control pv not connected: " << e.pv << "\n";
             continue;
         }
-        long reqType = (in.kind == CK_MSG)        ? DBR_STRING
-                     : (in.kind == CK_FRAME)     ? DBR_LONG
-                     : (in.kind == CK_STARTACQ)  ? DBR_DOUBLE
+        long reqType = (in.kind == CK_STARTACQ)  ? DBR_DOUBLE
                      : (in.kind == CK_HANDSHAKE) ? DBR_CHAR
-                                             : DBR_SHORT;
+                                                 : DBR_SHORT;
         int ret = ca_create_subscription(reqType, 1, e.chan, DBE_VALUE,
                                          ctrlEventCb, nullptr, &in.sub);
         if (ret != ECA_NORMAL)
@@ -526,21 +525,7 @@ static int ctrlDrain(IPCClient& ipc) {
         }
 
         std::string cmd;
-        if (in.kind == CK_CMD) {
-            if (val != "1") continue;
-            cmd = in.cmd;
-        } else if (in.kind == CK_SAVE) {
-            cmd = (val == "1") ? in.cmd : in.cmdOff;
-        } else if (in.kind == CK_FRAME) {
-            long idx = 0;
-            try { idx = std::stol(val); } catch (...) { continue; }
-            // -1 = 自动对齐 100ms 边界（webui 的 Index 输入框 min 同为 -1），
-            // 必须放行；其余负数视为输入错误丢弃
-            if (idx < -1) continue;
-            // 走 Module 内建的 SetVar，直接写 VarTable 里的 frame_index
-            // （atomic），一次写入即生效，不依赖额外消息命令。
-            cmd = "MSG SetVar >> var=frame_index,value=" + std::to_string(idx) + " -@ Process";
-        } else if (in.kind == CK_STARTACQ) {
+        if (in.kind == CK_STARTACQ) {
             // legacy：写 "1"=启动 / "0"=停止（DOUBLE record，初值事件已被跳过）
             if (val == "1") {
                 // task 027.2：START 前一次性取外部 run 参数（同厂商）；
@@ -554,7 +539,7 @@ static int ctrlDrain(IPCClient& ipc) {
             } else if (val == "0") cmd = "STOP";
             else continue;
             // 不复位：record 值表达客户端的显式状态
-        } else if (in.kind == CK_HANDSHAKE) {
+        } else {  // CK_HANDSHAKE
             // 客户端存活写：只记 0 的时间戳，不发 IPC（桥自己 @1Hz 复位 1）
             if (val == "0") {
                 std::time_t tt = std::time(nullptr);
@@ -566,39 +551,14 @@ static int ctrlDrain(IPCClient& ipc) {
                           << std::endl;
             }
             continue;
-        } else {  // CK_MSG
-            if (val.empty()) continue;
-            cmd = val;
         }
 
         std::string resp = ipc.send(cmd);
         std::cout << "[epics] ctrl " << pv << " -> " << cmd
                   << " : " << resp << std::endl;
-
-        // 触发型 bo 复位；msg 清空。frame_index 不复位：它表达的是"当前请求
-        // 的帧号状态"而非触发（相同值重发 = 无操作，语义正确）。若复位到 -1，
-        // 桥自己的复位事件会再次分发 SetVar -1，把刚设好的帧号打回自动模式
-        // （实测 500 只活一个 batch）。
-        if (in.kind == CK_CMD) caPut(e, "0");
-        else if (in.kind == CK_MSG) caPut(e, "");
-
-        auto rit = g_ctrlOut.find("resp");
-        if (rit != g_ctrlOut.end() && rit->second)
-            caPut(*rit->second, resp.substr(0, 39));
         n++;
     }
     return n;
-}
-
-static void ctrlPublishStatus(const std::string& key, const std::string& value) {
-    auto it = g_ctrlOut.find(key);
-    if (it == g_ctrlOut.end() || !it->second) return;
-    PvEntry& e = *it->second;
-    if (e.hasValue && e.lastValue == value) return;
-    if (caPut(e, value)) {
-        e.lastValue = value;
-        e.hasValue = true;
-    }
 }
 
 // ─── Base64 / waveform ─────────────────────────────────────────
@@ -880,6 +840,379 @@ static void pushLegacyFrame(PvEntry& e, const json& status) {
         std::cerr << "[epics] put-legacy-frame " << e.pv << " n=" << frame.size() << "\n";
 }
 
+// ─── 配置 PV 面（task 028）：逐通道配置 readback + CARDCONFIG 协议 ───
+//
+// 现场 py_client 用法（zkcxConfig.py）：
+//   readback：CARD{x}CHANNEL{y}{KEY}（数字按整型读；SAVEPATH/FILENAME 按字符串读）
+//   下发：拼 "CARDINDEX:n;CHANNEL:ch;KEY:v;..." 写 CARDCONFIG → 脉冲
+//         CARDCONFIGCHANGE=1 → 轮询等回 0（IOC 应用后复位，5s 超时）
+// 本桥 = 现场"IOC"这一侧：解析 CARDCONFIG → 写 pending 配置（msm_cli_config，
+// 与 WebUI 同一存储、同一校验）→ 回写 readback → 复位 CHANGE=0。
+// 配置下次 Start 生效（后端 start 链每次重载 pending→runtime）。
+// 逐通道 PV 直写（OPI 直写）也认：轮询比对上次已知值，变了就应用。
+
+struct CfgKeyDef {
+    std::string key;        // PV 后缀（TRIGLENGTH）
+    std::string field;      // 配置 JSON 键（TrigLength / dataSavePath）
+    bool isApp = false;     // app_config 字段（全局存储四项 + trigDelayTimeFix）
+    bool isStr = false;     // CHAR 字符串 PV（SAVEPATH / FILENAME）
+    bool isConst = false;   // 常量字段（runEnable=true，不参与下发/回写）
+    std::string ftvl;       // LONG / DOUBLE（写 readback 用）
+    std::map<std::string, std::string> enumToStr;
+    std::map<std::string, std::string> strToEnum;
+};
+
+struct CfgPv {
+    int card = 0, ch = 0;
+    const CfgKeyDef* def = nullptr;
+    PvEntry* e = nullptr;           // 指向 gCfg.vars 里对应的 PvEntry（deque 稳定）
+    bool hasLast = false;
+    std::string lastVal;            // 上次已知的 PV 字符串值
+};
+
+static std::vector<CfgKeyDef> g_cfgKeys;
+static std::vector<CfgPv> g_cfgPvs;             // 全部配置 PV（16 通道 × 35 键）
+static PvEntry* g_cardConfigPv = nullptr;       // CARDCONFIG（CHAR 数组，指向 gCfg.vars 元素）
+static PvEntry* g_cardConfigChangePv = nullptr; // CARDCONFIGCHANGE（LONG）
+static std::string g_pendingCfgPath;
+static std::string g_runtimeCfgPath;
+static std::string g_cfgCliPath;
+
+// 当前生效配置 JSON（pending 优先，否则 runtime）
+static json loadCurrentCfg() {
+    for (const auto& p : {g_pendingCfgPath, g_runtimeCfgPath}) {
+        if (p.empty()) continue;
+        std::ifstream f(p);
+        if (!f.is_open()) continue;
+        try {
+            json j;
+            f >> j;
+            if (j.is_object()) return j;
+        } catch (...) {
+            continue;
+        }
+    }
+    return json::object();
+}
+
+static const json* findCardJson(const json& cfg, int cardIndex) {
+    auto dp = cfg.find("DaqParameter");
+    if (dp == cfg.end() || !dp->is_object()) return nullptr;
+    auto cards = dp->find("Cards");
+    if (cards == dp->end() || !cards->is_object()) return nullptr;
+    for (auto& [cname, card] : cards->items()) {
+        if (card.contains("CardIndex") && card["CardIndex"].is_number_integer() &&
+            card["CardIndex"].get<int>() == cardIndex)
+            return &card;
+    }
+    return nullptr;
+}
+
+static const json* findChJson(const json& cfg, int cardIndex, int ch) {
+    const json* card = findCardJson(cfg, cardIndex);
+    if (!card) return nullptr;
+    auto chs = card->find("Channels");
+    if (chs == card->end() || !chs->is_object()) return nullptr;
+    for (auto& [name, chj] : chs->items()) {
+        if (chj.contains("channel") && chj["channel"].is_number_integer() &&
+            chj["channel"].get<int>() == ch)
+            return &chj;
+    }
+    return nullptr;
+}
+
+// 配置 JSON 值 → 字符串（数字/布尔/字符串统一成串）
+static std::string jsonValToStr(const json& v) {
+    if (v.is_string()) return v.get<std::string>();
+    if (v.is_boolean()) return v.get<bool>() ? "true" : "false";
+    if (v.is_number_integer()) return std::to_string(v.get<long long>());
+    if (v.is_number_float()) {
+        double d = v.get<double>();
+        char b[64];
+        if (d == (double)(long long)d) snprintf(b, sizeof b, "%lld", (long long)d);
+        else snprintf(b, sizeof b, "%.10g", d);
+        return b;
+    }
+    return "";
+}
+
+// 配置串 → PV 值字符串（enum 反查 int；数值：int 字段取整、str 原样）
+static std::string cfgToPvStr(const CfgKeyDef& d, const std::string& cfgVal) {
+    if (d.isStr) return cfgVal;
+    if (!d.strToEnum.empty()) {
+        auto it = d.strToEnum.find(cfgVal);
+        if (it != d.strToEnum.end()) return it->second;
+    }
+    if (d.ftvl == "LONG" || d.ftvl.empty()) {
+        if (cfgVal == "true") return "1";
+        if (cfgVal == "false") return "0";
+        char* end = nullptr;
+        double dv = std::strtod(cfgVal.c_str(), &end);
+        if (end && *end == '\0' && !cfgVal.empty())
+            return std::to_string((long long)std::llround(dv));
+        return cfgVal;
+    }
+    return cfgVal;
+}
+
+// PV 值字符串 → 配置串（enum 正查；数值原样）
+static std::string pvToCfgStr(const CfgKeyDef& d, const std::string& pvVal) {
+    if (d.isStr) return pvVal;
+    if (!d.enumToStr.empty()) {
+        auto it = d.enumToStr.find(pvVal);
+        if (it != d.enumToStr.end()) return it->second;
+        return pvVal;
+    }
+    return pvVal;
+}
+
+// 读取配置 JSON 中某 (card, ch, key) 的当前配置串（app 字段 = 全局）
+static bool readCfgStr(const json& cfg, const CfgKeyDef& d, int card, int ch,
+                       std::string& out) {
+    if (d.isApp) {
+        auto ac = cfg.find("app_config");
+        if (ac == cfg.end() || !ac->is_object()) return false;
+        auto it = ac->find(d.field);
+        if (it == ac->end()) return false;
+        out = jsonValToStr(*it);
+        return true;
+    }
+    if (d.isConst) { out = "1"; return true; }
+    const json* chj = findChJson(cfg, card, ch);
+    if (!chj) return false;
+    auto it = chj->find(d.field);
+    if (it == chj->end()) { out = "0"; return true; }   // 缺省（如积分窗口）= 0，同 SDK 默认
+    out = jsonValToStr(*it);
+    return true;
+}
+
+// 写 readback PV：把当前配置 (cfg) 的每个键对应 PV 值写进去（变化才写）
+static void writeCfgReadback(const json& cfg, bool force) {
+    for (auto& cp : g_cfgPvs) {
+        const CfgKeyDef& d = *cp.def;
+        if (d.isConst) continue;            // runEnable：常量 1，静态写一次
+        std::string cfgVal;
+        if (!readCfgStr(cfg, d, cp.card, cp.ch, cfgVal)) continue;
+        std::string pvVal = cfgToPvStr(d, cfgVal);
+        if (!force && cp.hasLast && cp.lastVal == pvVal) continue;
+        bool ok = false;
+        if (d.isStr) ok = caPutRaw(*cp.e, std::vector<unsigned char>(pvVal.begin(), pvVal.end()));
+        else if (d.ftvl == "DOUBLE") ok = caPut(*cp.e, pvVal);
+        else ok = caPut(*cp.e, pvVal);
+        if (ok) {
+            cp.lastVal = pvVal;
+            cp.hasLast = true;
+        }
+    }
+}
+
+// 读一个配置 PV 的当前值（直写检测用）。返回 false = 读不到。
+static bool readCfgPv(const CfgPv& cp, std::string& out) {
+    if (!cp.e || !cp.e->chan || ca_state(cp.e->chan) != cs_conn) return false;
+    const CfgKeyDef& d = *cp.def;
+    if (d.isStr) {
+        dbr_char_t buf[1025];
+        memset(buf, 0, sizeof buf);
+        if (ca_array_get(DBR_CHAR, 1024u, cp.e->chan, buf) != ECA_NORMAL) return false;
+        if (ca_pend_io(1) != ECA_NORMAL) return false;
+        size_t n = strnlen((const char*)buf, 1024);
+        out.assign((const char*)buf, n);
+        return true;
+    }
+    double v = 0;
+    if (ca_array_get(DBR_DOUBLE, 1u, cp.e->chan, &v) != ECA_NORMAL) return false;
+    if (ca_pend_io(1) != ECA_NORMAL) return false;
+    if (d.ftvl == "LONG") out = std::to_string((long long)std::llround(v));
+    else { char b[64]; snprintf(b, sizeof b, "%.10g", v); out = b; }
+    return true;
+}
+
+static bool applyCfgChanges(int card, int ch,
+                            const std::vector<std::pair<const CfgKeyDef*, std::string>>& changes);
+
+// 直写检测（OPI 直写逐通道 PV）：每轮 ca_get 所有配置 PV，与上次已知值
+// 比较，变了就应用（pv→配置串 → pending），并刷新 lastVal。
+// 注意 readback 写后 lastVal 已同步，因此自己写的回写不会误判。
+static void pollCfgDirectWrites() {
+    // 配置里没这张卡/通道（如卡数 < 4）→ 该通道 PV 恒 0，不做直写检测
+    json cur = loadCurrentCfg();
+    // 按 (card, ch) 聚合变更，一轮一次 CLI 调用
+    std::map<std::pair<int,int>, std::vector<std::pair<const CfgKeyDef*, std::string>>> batch;
+    for (auto& cp : g_cfgPvs) {
+        const CfgKeyDef& d = *cp.def;
+        if (d.isConst) continue;
+        std::string curVal;
+        if (!readCfgStr(cur, d, cp.card, cp.ch, curVal)) continue;
+        std::string v;
+        if (!readCfgPv(cp, v)) continue;
+        if (cp.hasLast && v == cp.lastVal) continue;
+        if (std::getenv("MSM_EPICS_DEBUG"))
+            std::cerr << "[epics] direct-write ch" << cp.card << "-" << cp.ch
+                      << " " << d.key << ": '" << (cp.hasLast ? cp.lastVal : "<none>")
+                      << "' -> '" << v << "'\n";
+        cp.lastVal = v;
+        cp.hasLast = true;
+        batch[{cp.card, cp.ch}].emplace_back(&d, pvToCfgStr(d, v));
+    }
+    if (batch.empty()) return;
+    bool any = false;
+    for (auto& [k, changes] : batch) {
+        bool ok = applyCfgChanges(k.first, k.second, changes);
+        std::cout << "[epics] direct-write apply ch" << k.first << "-" << k.second
+                  << " keys=" << changes.size()
+                  << (ok ? " ok" : " FAILED") << std::endl;
+        any = true;
+    }
+    if (any) writeCfgReadback(loadCurrentCfg(), false);
+}
+
+// 调 msm_cli_config（fork/exec，不经 shell；argv 数组传参）
+static bool runCfgCli(const std::vector<std::string>& args, std::string* out = nullptr) {
+    int pfd[2];
+    if (pipe(pfd) != 0) return false;
+    pid_t pid = fork();
+    if (pid < 0) { close(pfd[0]); close(pfd[1]); return false; }
+    if (pid == 0) {
+        close(pfd[0]);
+        dup2(pfd[1], STDOUT_FILENO);
+        dup2(pfd[1], STDERR_FILENO);
+        close(pfd[1]);
+        std::vector<char*> av;
+        av.push_back((char*)g_cfgCliPath.c_str());
+        for (auto& a : args) av.push_back((char*)a.c_str());
+        av.push_back(nullptr);
+        execv(g_cfgCliPath.c_str(), av.data());
+        _exit(127);
+    }
+    close(pfd[1]);
+    std::string buf;
+    char tmp[512];
+    ssize_t n;
+    while ((n = ::read(pfd[0], tmp, sizeof tmp)) > 0) buf.append(tmp, n);
+    close(pfd[0]);
+    int st = 0;
+    waitpid(pid, &st, 0);
+    if (out) *out = buf;
+    bool ok = WIFEXITED(st) && WEXITSTATUS(st) == 0;
+    if (!ok)
+        std::cerr << "[epics] cfg-cli failed: " << buf << "\n";
+    return ok;
+}
+
+// 应用一组键值（已转成配置串）到 pending：通道键一次 save 调用；app 键一次 save-app。
+// 返回 true = CLI 接受（pending 已原子写回）。
+static bool applyCfgChanges(int card, int ch,
+                            const std::vector<std::pair<const CfgKeyDef*, std::string>>& changes) {
+    std::vector<std::string> chArgs, appJsonParts;
+    for (auto& [d, cfgVal] : changes) {
+        if (d->isApp) {
+            // 字符串字段用 JSON 字符串，数字/布尔字段也传对应类型
+            json v = cfgVal;
+            if (d->field == "startStorage") v = (cfgVal == "1" || cfgVal == "true");
+            else if (d->field == "maxSaveSizeMB" || d->field == "trigDelayTimeFix") {
+                try { v = std::stoi(cfgVal); } catch (...) {}
+            }
+            appJsonParts.push_back("\"" + d->field + "\":" + v.dump());
+        } else if (!d->isConst) {
+            chArgs.push_back("--set");
+            chArgs.push_back(d->field + "=" + cfgVal);
+        }
+    }
+    bool ok = true;
+    if (!chArgs.empty()) {
+        std::vector<std::string> args = {"save", "--config", g_pendingCfgPath,
+                                         "--scope", "channel",
+                                         "--card", std::to_string(card),
+                                         "--channel", std::to_string(ch)};
+        args.insert(args.end(), chArgs.begin(), chArgs.end());
+        std::string out;
+        ok = runCfgCli(args, &out) && ok;
+        std::cout << "[epics] cfg apply ch" << card << "-" << ch << ": "
+                  << out.substr(0, 120) << std::endl;
+    }
+    if (!appJsonParts.empty()) {
+        std::string js = "{";
+        for (size_t i = 0; i < appJsonParts.size(); i++) {
+            if (i) js += ",";
+            js += appJsonParts[i];
+        }
+        js += "}";
+        std::string out;
+        ok = runCfgCli({"save-app", "--config", g_pendingCfgPath, "--json", js}, &out) && ok;
+        std::cout << "[epics] cfg apply app: " << out.substr(0, 120) << std::endl;
+    }
+    return ok;
+}
+
+// 读 CHAR 波形 PV（CARDCONFIG）：按 NORD 截 NUL，返回字符串
+static bool readCharPv(PvEntry& e, std::string& out) {
+    if (!e.chan || ca_state(e.chan) != cs_conn) return false;
+    size_t maxLen = e.nelm > 0 ? e.nelm : 10240;
+    if (maxLen > 10240) maxLen = 10240;   // 协议上限 10240B
+    std::vector<char> buf(maxLen + 1, 0);
+    if (ca_array_get(DBR_CHAR, (unsigned long)maxLen, e.chan, buf.data()) != ECA_NORMAL)
+        return false;
+    if (ca_pend_io(1) != ECA_NORMAL) return false;
+    size_t n = strnlen(buf.data(), maxLen);
+    out.assign(buf.data(), n);
+    return true;
+}
+
+// 解析 CARDCONFIG 串：CARDINDEX:n;CHANNEL:ch;KEY:v;...
+static bool parseCardConfig(const std::string& s, int& card, int& ch,
+                            std::vector<std::pair<std::string, std::string>>& kvs) {
+    size_t i = 0, n = s.size();
+    while (i < n && (unsigned char)s[i] == 0) i++;
+    while (i < n) {
+        size_t semi = s.find(';', i);
+        std::string tok = (semi == std::string::npos) ? s.substr(i) : s.substr(i, semi - i);
+        i = (semi == std::string::npos) ? n : semi + 1;
+        // 去掉尾部 NUL/空白（CHAR 数组末尾补零）
+        while (!tok.empty() && (tok.back() == '\0' || tok.back() == '\n' || tok.back() == '\r'))
+            tok.pop_back();
+        if (tok.empty()) continue;
+        size_t c = tok.find(':');
+        if (c == std::string::npos) continue;
+        std::string k = tok.substr(0, c), v = tok.substr(c + 1);
+        std::string ku;
+        for (char& ch2 : k) ku += (char)std::toupper((unsigned char)ch2);
+        if (ku == "CARDINDEX") {
+            try { card = std::stoi(v); } catch (...) {}
+        } else if (ku == "CHANNEL") {
+            try { ch = std::stoi(v); } catch (...) {}
+        } else {
+            kvs.emplace_back(ku, v);
+        }
+    }
+    return card > 0 && ch > 0;
+}
+
+// 应用 CARDCONFIG 串（协议主路径）
+static void applyCardConfigString(const std::string& s) {
+    int card = 0, ch = 0;
+    std::vector<std::pair<std::string, std::string>> kvs;
+    if (!parseCardConfig(s, card, ch, kvs)) {
+        std::cerr << "[epics] CARDCONFIG parse failed: " << s.substr(0, 80) << "\n";
+        return;
+    }
+    std::vector<std::pair<const CfgKeyDef*, std::string>> changes;
+    for (auto& [ku, v] : kvs) {
+        const CfgKeyDef* found = nullptr;
+        for (auto& d : g_cfgKeys)
+            if (d.key == ku) { found = &d; break; }
+        if (!found) {
+            std::cerr << "[epics] CARDCONFIG unknown key: " << ku << "\n";
+            continue;
+        }
+        changes.emplace_back(found, pvToCfgStr(*found, v));
+    }
+    if (changes.empty()) return;
+    bool ok = applyCfgChanges(card, ch, changes);
+    std::cout << "[epics] CARDCONFIG card=" << card << " ch=" << ch
+              << " keys=" << changes.size() << (ok ? " applied" : " FAILED") << std::endl;
+    writeCfgReadback(loadCurrentCfg(), true);
+}
+
 // ─── main ───────────────────────────────────────────────────
 
 int main(int argc, char** argv) {
@@ -887,16 +1220,23 @@ int main(int argc, char** argv) {
     std::string prefixCfg = "config/pre.cfg";
     std::string appCfgPath = "config/app_initial_config.json";
     std::string ipcPath;
+    g_pendingCfgPath = "config/app_pending_config.json";
+    g_runtimeCfgPath = "config/app_runtime_config.json";
+    g_cfgCliPath = "main_cli/build/msm_cli_config";
 
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
         if (a == "--map" && i + 1 < argc) mapPath = argv[++i];
         else if (a == "--prefix-cfg" && i + 1 < argc) prefixCfg = argv[++i];
         else if (a == "--app-config" && i + 1 < argc) appCfgPath = argv[++i];
+        else if (a == "--pending-config" && i + 1 < argc) g_pendingCfgPath = argv[++i];
+        else if (a == "--runtime-config" && i + 1 < argc) g_runtimeCfgPath = argv[++i];
+        else if (a == "--cfg-cli" && i + 1 < argc) g_cfgCliPath = argv[++i];
         else if (a == "--ipc" && i + 1 < argc) ipcPath = argv[++i];
         else if (a == "-h" || a == "--help") {
             std::cout << "usage: msm_epics [--map FILE] [--prefix-cfg FILE]"
-                         " [--app-config FILE] [--ipc PATH]\n";
+                         " [--app-config FILE] [--pending-config FILE]"
+                         " [--runtime-config FILE] [--cfg-cli PATH] [--ipc PATH]\n";
             return 0;
         }
     }
@@ -928,138 +1268,89 @@ int main(int argc, char** argv) {
     setenv("EPICS_CA_ADDR_LIST", addrList.c_str(), 0);
     setenv("EPICS_CA_AUTO_ADDR_LIST", "NO", 0);
 
-    std::vector<Group> groups;
-    for (auto& [gname, gj] : cfg["groups"].items()) {
-        if (gname.size() && gname[0] == '_') continue;
-        Group g;
-        g.name = gname;
-        g.rateHz = gj.value("rate_hz", 10.0);
-        if (g.rateHz < 2.0) g.rateHz = 2.0;
-        if (g.rateHz > 10.0) g.rateHz = 10.0;
-        g.periodMs = (int)(1000.0 / g.rateHz);
-        if (g.periodMs < 1) g.periodMs = 1;
-
-        for (auto& item : gj["vars"]) {
-            PvEntry e;
-            e.from = item["from"];
-            e.pv = expandPrefix(item["pv"], env);
-            e.type = item.value("kind", "ai");
-            e.egu = item.value("egu", "");
-            e.prec = item.value("prec", 0);
-            g.vars.push_back(e);
-        }
-
-        // 波形分组：为每个通道建一条 waveform PV
-        g.waveNelm = gj.value("wave_nelm", 4096);
-        if (gj.contains("channels")) {
-            std::string pvPat = gj.value("pv_pattern",
-                                         std::string("${P}${I}Process:wave_ch{ch}"));
-            for (auto& ch : gj["channels"]) {
-                int c = ch.get<int>();
-                std::string pvName = pvPat;
-                size_t pos = pvName.find("{ch}");
-                if (pos != std::string::npos)
-                    pvName.replace(pos, 4, std::to_string(c));
-                PvEntry e;
-                e.from = "Process:wave_ch" + std::to_string(c);
-                e.pv = expandPrefix(pvName, env);
-                e.type = "wave";
-                e.nelm = g.waveNelm;
-                g.vars.push_back(e);
-                g.waveChannels.push_back(c);
-            }
-            g.isWave = true;
-        }
-
-        if (!g.vars.empty()) {
-            std::cout << "[epics] group " << g.name << " @ " << g.rateHz
-                      << "Hz (" << g.vars.size() << " vars)\n";
-            groups.push_back(std::move(g));
-        }
-    }
-
-    // ─── legacy 兼容层（task 025）：别名挂进现有组，复用节拍与变化检测 ───
-    int legacyCards = 4, legacyCpc = 4, legacyWaveNelm = 1048576;
+    // ─── site 段：现场 PV 面（GMD∪PD 全集）───────────────
+    // pv_map.site 描述 PV 名，桥里给每个 PV 挂源（status 变量或静态值）。
+    // 分组：card(10Hz)：卡级 OFFSETX/OFFSETY/LIGHT + CARDRUN；
+    //       feat(2Hz)：通道级特征值；wave(5Hz)：通道波形（重构原始帧）；
+    //       cfg：配置 PV（由 writeCfgReadback 写，不走 status 轮询）
+    int siteCards = 4, siteCpc = 4, siteWaveNelm = 1048576;
     {
-        auto lj = cfg.value("legacy", json::object());
-        legacyCards = lj.value("cards", 4);
-        legacyCpc = lj.value("channels_per_card", 4);
-        legacyWaveNelm = (int)lj.value("wave_nelm", 1048576);
+        auto sj = cfg.value("site", json::object());
+        siteCards = sj.value("cards", 4);
+        siteCpc = sj.value("channels_per_card", 4);
+        siteWaveNelm = (int)sj.value("wave_nelm", 1048576);
         loadLegacyCfg(appCfgPath);
     }
-    auto findGroup = [&](const char* name) -> Group* {
-        for (auto& g : groups)
-            if (g.name == name) return &g;
-        return nullptr;
+    std::deque<Group> groups;
+    auto mkGroup = [&](const std::string& name, double hz) -> Group& {
+        Group g;
+        g.name = name;
+        g.rateHz = hz;
+        g.periodMs = (int)(1000.0 / hz);
+        if (g.periodMs < 1) g.periodMs = 1;
+        groups.push_back(std::move(g));
+        return groups.back();
     };
-    Group* gFast = findGroup("fast");
-    Group* gSlow = findGroup("slow");
-    Group* gWave = findGroup("wave");
-    // 先预留容量：静态 PV 要存 vars 元素指针，后续 push_back 扩容会让指针悬空
-    if (gFast) gFast->vars.reserve(gFast->vars.size() + legacyCards * 3 + 8);
-    if (gSlow) gSlow->vars.reserve(gSlow->vars.size() +
-                         legacyCards * legacyCpc * 9 +   // 8 特征 + 1 DOWNSAMPLE 静态
-                         2 * legacyCards + 9);           // CARDCOUNT + CARD1..N + CARDRUN1..N
-    if (gWave) gWave->vars.reserve(gWave->vars.size() +
-                         legacyCards * legacyCpc + 8);
-    auto addLegacyVar = [&](Group* g, const std::string& from,
-                            const std::string& pvName, const std::string& type,
-                            size_t nelm = 1) {
-        if (!g) return;
+    Group& gCard = mkGroup("card", 10);
+    Group& gFeat = mkGroup("feat", 2);
+    Group& gWave = mkGroup("wave", 5);
+    Group& gCfg  = mkGroup("cfg", 2);
+    gCfg.isCfg = true;
+    auto addSiteVar = [&](Group& g, const std::string& from,
+                          const std::string& pvName, const std::string& type,
+                          size_t nelm = 1) {
         PvEntry e;
         e.from = from;
         e.pv = expandPrefix(pvName, env);
         e.type = type;
         e.nelm = nelm;
-        g->vars.push_back(e);
+        g.vars.push_back(std::move(e));
     };
-    for (int x = 1; x <= legacyCards; x++) {
+    for (int x = 1; x <= siteCards; x++) {
         // 卡级别名：新版只有全局单值（Ch1 解码），4 卡重复同值
-        addLegacyVar(gFast, "Process:x_pos",
-                     "${P}CARD" + std::to_string(x) + "OFFSETX", "ai");
-        addLegacyVar(gFast, "Process:y_pos",
-                     "${P}CARD" + std::to_string(x) + "OFFSETY", "ai");
-        addLegacyVar(gFast, "Process:intensity",
-                     "${P}CARD" + std::to_string(x) + "LIGHT", "ai");
-        for (int y = 1; y <= legacyCpc; y++) {
-            int n = (x - 1) * legacyCpc + y;
+        addSiteVar(gCard, "Process:x_pos",
+                   "${P}CARD" + std::to_string(x) + "OFFSETX", "ai");
+        addSiteVar(gCard, "Process:y_pos",
+                   "${P}CARD" + std::to_string(x) + "OFFSETY", "ai");
+        addSiteVar(gCard, "Process:intensity",
+                   "${P}CARD" + std::to_string(x) + "LIGHT", "ai");
+        for (int y = 1; y <= siteCpc; y++) {
+            int n = (x - 1) * siteCpc + y;
             std::string b = "${P}CARD" + std::to_string(x) + "CHANNEL" +
                             std::to_string(y);
             std::string cn = "Process:ch" + std::to_string(n);
             // N>8 时后端无此变量，lookupVar 查不到 → PV 恒 0（轮空）
-            addLegacyVar(gSlow, cn + "_bunch_id", b + "BUNCHID", "uint64");
-            addLegacyVar(gSlow, cn + "_max", b + "MAXVALUE", "ai");
-            addLegacyVar(gSlow, cn + "_min", b + "MINVALUE", "ai");
-            addLegacyVar(gSlow, cn + "_sum_h", b + "HIGHVALUE", "ai");
-            addLegacyVar(gSlow, cn + "_sum_l", b + "LOWVALUE", "ai");
-            addLegacyVar(gSlow, cn + "_vpp", b + "VPP", "ai");
+            addSiteVar(gFeat, cn + "_bunch_id", b + "BUNCHID", "uint64");
+            addSiteVar(gFeat, cn + "_max", b + "MAXVALUE", "ai");
+            addSiteVar(gFeat, cn + "_min", b + "MINVALUE", "ai");
+            addSiteVar(gFeat, cn + "_sum_h", b + "HIGHVALUE", "ai");
+            addSiteVar(gFeat, cn + "_sum_l", b + "LOWVALUE", "ai");
+            addSiteVar(gFeat, cn + "_vpp", b + "VPP", "ai");
             // GMD 帧特征（task 026 并案），PD 模式源变量恒 0
-            addLegacyVar(gSlow, cn + "_integration", b + "INTEGRATION", "ai");
-            addLegacyVar(gSlow, cn + "_abs_integration", b + "ABSOLUTEINTEGRATION", "ai");
-            addLegacyVar(gWave, "Process:wave_ch" + std::to_string(n), b,
-                         "wave_raw", (size_t)legacyWaveNelm);
+            addSiteVar(gFeat, cn + "_integration", b + "INTEGRATION", "ai");
+            addSiteVar(gFeat, cn + "_abs_integration", b + "ABSOLUTEINTEGRATION", "ai");
+            addSiteVar(gWave, "Process:wave_ch" + std::to_string(n), b,
+                       "wave_raw", (size_t)siteWaveNelm);
         }
     }
     // 静态 PV（from 为空，正常推送路径跳过；桥启动后写一次）
     auto addLegacyStatic = [&](const std::string& pvName, const std::string& value) {
-        Group* g = gSlow ? gSlow : findGroup("fast");
-        if (!g) return;
         PvEntry e;
         e.from = "";
         e.pv = expandPrefix(pvName, env);
         e.type = "long";
-        g->vars.push_back(e);
-        g_legacyStatic.emplace_back(&g->vars.back(), value);
+        gCard.vars.push_back(e);
+        g_legacyStatic.emplace_back(&gCard.vars.back(), value);
     };
     addLegacyStatic("${P}CARDCOUNT", std::to_string(g_legacyCardModel.size()));
-    for (int x = 1; x <= legacyCards; x++) {
+    for (int x = 1; x <= siteCards; x++) {
         auto it = g_legacyCardModel.find(x);
         addLegacyStatic("${P}CARD" + std::to_string(x),
                         it != g_legacyCardModel.end() ? it->second : "0");
     }
-    for (int x = 1; x <= legacyCards; x++)
-        for (int y = 1; y <= legacyCpc; y++) {
-            auto it = g_legacyCh.find((x - 1) * legacyCpc + y);
+    for (int x = 1; x <= siteCards; x++)
+        for (int y = 1; y <= siteCpc; y++) {
+            auto it = g_legacyCh.find((x - 1) * siteCpc + y);
             long nspt = it != g_legacyCh.end() ? it->second.downsampleNsPt : 1;
             addLegacyStatic("${P}CARD" + std::to_string(x) + "CHANNEL" +
                                  std::to_string(y) + "DOWNSAMPLE",
@@ -1067,18 +1358,13 @@ int main(int argc, char** argv) {
         }
     // CARDRUN1-4：卡运行状态（旧客户端 binary indicator）。本栈 start/stop 为
     // 全局 → 各卡同值；桥跟踪 DAQ:running，变化时写（见主循环）
-    {
-        Group* g = gSlow ? gSlow : findGroup("fast");
-        if (g) {
-            for (int x = 1; x <= legacyCards; x++) {
-                PvEntry e;
-                e.from = "";
-                e.pv = expandPrefix("${P}CARDRUN" + std::to_string(x), env);
-                e.type = "long";
-                g->vars.push_back(e);
-                g_cardRun.push_back(&g->vars.back());
-            }
-        }
+    for (int x = 1; x <= siteCards; x++) {
+        PvEntry e;
+        e.from = "";
+        e.pv = expandPrefix("${P}CARDRUN" + std::to_string(x), env);
+        e.type = "long";
+        gCard.vars.push_back(e);
+        g_cardRun.push_back(&gCard.vars.back());
     }
     // STARTACQ：1→START / 0→STOP，不复位（record 值即客户端显式状态）
     {
@@ -1111,97 +1397,75 @@ int main(int argc, char** argv) {
         g_ctrlIns.push_back(in);
     }
     if (!g_legacyStatic.empty())
-        std::cout << "[epics] legacy: " << g_legacyStatic.size()
-                  << " static PV(s), cards=" << legacyCards
-                  << "x" << legacyCpc << " ch, app-cfg cards="
+        std::cout << "[epics] site: " << g_legacyStatic.size()
+                  << " static PV(s), cards=" << siteCards
+                  << "x" << siteCpc << " ch, app-cfg cards="
                   << g_legacyCardModel.size() << "\n";
 
-    // ─── 控制通道（PyDM → 桥 → IPC；桥 → PyDM 状态）──────────
+    // ─── 配置 PV 面（task 028）：37 键 × 通道 + CARDCONFIG 协议 ───
     {
-        auto cj = cfg.value("control", json::object());
-
-        auto addOut = [&](const std::string& key, const std::string& pvName,
-                          const std::string& type) {
-            PvEntry e;
-            e.from = key;
-            e.pv = expandPrefix(pvName, env);
-            e.type = type;
-            g_ctrlAll.push_back(e);
-            g_ctrlOut[key] = &g_ctrlAll.back();   // deque: push_back 不会失效
-        };
-
-        for (auto& item : cj.value("commands", json::array())) {
-            PvEntry e;
-            e.from = "CTRL:cmd";
-            e.pv = expandPrefix(item.value("pv", ""), env);
-            e.type = "bo";
-            g_ctrlAll.push_back(e);
-            CtrlIn in;
-            in.pvIdx = g_ctrlAll.size() - 1;
-            in.kind = CK_CMD;
-            in.cmd = item.value("cmd", "");
-            g_ctrlInIdx[e.pv] = g_ctrlIns.size();
-            g_ctrlIns.push_back(in);
+        auto cj = cfg.value("config", json::object());
+        int cfgCards = cj.value("cards", siteCards);
+        int cfgCpc = cj.value("channels_per_card", siteCpc);
+        for (auto& kj : cj.value("keys", json::array())) {
+            CfgKeyDef d;
+            d.key = kj.value("key", "");
+            d.field = kj.value("field", "");
+            d.isApp = kj.value("app", false);
+            d.isStr = kj.value("str", false);
+            d.isConst = kj.value("const", false);
+            d.ftvl = kj.value("ftvl", "LONG");
+            if (kj.contains("enum") && kj["enum"].is_object()) {
+                for (auto& [iv, sv] : kj["enum"].items()) {
+                    d.enumToStr[iv] = sv.get<std::string>();
+                    d.strToEnum[sv.get<std::string>()] = iv;
+                }
+            }
+            g_cfgKeys.push_back(d);
         }
-
-        if (cj.contains("save_pv")) {
-            auto& sp = cj["save_pv"];
+        for (int x = 1; x <= cfgCards; x++) {
+            for (int y = 1; y <= cfgCpc; y++) {
+                for (const auto& d : g_cfgKeys) {
+                    PvEntry e;
+                    e.from = "";
+                    e.pv = expandPrefix("${P}CARD" + std::to_string(x) +
+                                        "CHANNEL" + std::to_string(y) + d.key, env);
+                    e.type = d.isStr ? "chararr" : (d.ftvl == "DOUBLE" ? "ai" : "long");
+                    e.nelm = d.isStr ? 1024 : 1;
+                    gCfg.vars.push_back(e);
+                    CfgPv cp;
+                    cp.card = x; cp.ch = y; cp.def = &d;
+                    cp.e = &gCfg.vars.back();
+                    if (d.isConst) {
+                        cp.lastVal = "1"; cp.hasLast = true;
+                    }
+                    g_cfgPvs.push_back(cp);
+                }
+            }
+        }
+        auto pj = cj.value("protocol", json::object());
+        {
             PvEntry e;
-            e.from = "CTRL:save_enable";
-            e.pv = expandPrefix(sp.value("pv", ""), env);
-            e.type = "bo";
-            g_ctrlAll.push_back(e);
-            CtrlIn in;
-            in.pvIdx = g_ctrlAll.size() - 1;
-            in.kind = CK_SAVE;
-            in.cmd = sp.value("on", "ENABLESAVE");
-            in.cmdOff = sp.value("off", "DISABLESAVE");
-            g_ctrlInIdx[e.pv] = g_ctrlIns.size();
-            g_ctrlIns.push_back(in);
+            e.from = "";
+            e.pv = expandPrefix(pj.value("cardconfig", "${P}CARDCONFIG"), env);
+            e.type = "chararr";
+            e.nelm = 100000;
+            gCfg.vars.push_back(e);
+            g_cardConfigPv = &gCfg.vars.back();
         }
-
-        if (cj.contains("msg_pv")) {
-            auto& mp = cj["msg_pv"];
+        {
             PvEntry e;
-            e.from = "CTRL:msg";
-            e.pv = expandPrefix(mp.value("pv", ""), env);
-            e.type = "string";
-            g_ctrlAll.push_back(e);
-            CtrlIn in;
-            in.pvIdx = g_ctrlAll.size() - 1;
-            in.kind = CK_MSG;
-            g_ctrlInIdx[e.pv] = g_ctrlIns.size();
-            g_ctrlIns.push_back(in);
+            e.from = "";
+            e.pv = expandPrefix(pj.value("cardconfigchange", "${P}CARDCONFIGCHANGE"), env);
+            e.type = "long";
+            e.nelm = 1;
+            gCfg.vars.push_back(e);
+            g_cardConfigChangePv = &gCfg.vars.back();
         }
-
-        if (cj.contains("frame_index_pv")) {
-            auto& fp = cj["frame_index_pv"];
-            PvEntry e;
-            e.from = "CTRL:set_frame_index";
-            e.pv = expandPrefix(fp.value("pv", ""), env);
-            e.type = "longout";
-            g_ctrlAll.push_back(e);
-            CtrlIn in;
-            in.pvIdx = g_ctrlAll.size() - 1;
-            in.kind = CK_FRAME;
-            g_ctrlInIdx[e.pv] = g_ctrlIns.size();
-            g_ctrlIns.push_back(in);
-        }
-
-        if (cj.contains("status")) {
-            auto& sj = cj["status"];
-            if (sj.contains("backend_alive") && sj["backend_alive"].is_string())
-                addOut("backend_alive", sj["backend_alive"].get<std::string>(), "bi");
-            if (sj.contains("daq_running") && sj["daq_running"].is_string())
-                addOut("daq_running", sj["daq_running"].get<std::string>(), "bi");
-            if (sj.contains("resp") && sj["resp"].is_string())
-                addOut("resp", sj["resp"].get<std::string>(), "string");
-        }
-
-        if (!g_ctrlIns.empty() || !g_ctrlOut.empty())
-            std::cout << "[epics] control: " << g_ctrlIns.size()
-                      << " input(s), " << g_ctrlOut.size() << " output(s)\n";
+        std::cout << "[epics] config: " << g_cfgPvs.size()
+                  << " PV(s) + CARDCONFIG + CARDCONFIGCHANGE\n";
     }
+
 
     if (groups.empty()) {
         std::cerr << "[epics] no PVs configured\n";
@@ -1215,6 +1479,14 @@ int main(int argc, char** argv) {
     }
 
     ctrlSubscribe();
+
+    // 配置 readback 初始化：先把当前配置（pending 优先）写进配置 PV 面
+    {
+        std::string lastCfgMtime;
+        json cur = loadCurrentCfg();
+        writeCfgReadback(cur, true);
+        std::cout << "[epics] config readback initialized\n";
+    }
 
     IPCClient ipc;
     bool ipcOk = ipc.connect(ipcPath);
@@ -1271,9 +1543,8 @@ int main(int argc, char** argv) {
             }
         }
 
-        // 控制状态（状态灯）：每轮都算，变化才写
+        // DAQ 运行状态：CARDRUN1-4（变化才写）
         {
-            ctrlPublishStatus("backend_alive", ipc.isConnected() ? "1" : "0");
             bool running = false;
             auto rit = status.find("DAQ:running");
             if (rit != status.end()) {
@@ -1281,16 +1552,41 @@ int main(int argc, char** argv) {
                                                  : rit->dump();
                 running = (s == "true" || s == "1");
             }
-            ctrlPublishStatus("daq_running", running ? "1" : "0");
-            // legacy: CARDRUN1-4 = 卡运行状态，变化才写
-            {
-                static std::string lastCardRun;
-                std::string cr = running ? "1" : "0";
-                if (cr != lastCardRun) {
-                    lastCardRun = cr;
-                    for (auto* e : g_cardRun)
-                        if (e->chan) caPut(*e, cr);
-                }
+            static std::string lastCardRun;
+            std::string cr = running ? "1" : "0";
+            if (cr != lastCardRun) {
+                lastCardRun = cr;
+                for (auto* e : g_cardRun)
+                    if (e->chan) caPut(*e, cr);
+            }
+        }
+
+        // 配置面：CARDCONFIGCHANGE 脉冲检测（0→1 时取 CARDCONFIG 串应用后复位 0）
+        if (g_cardConfigChangePv && g_cardConfigChangePv->chan &&
+            ca_state(g_cardConfigChangePv->chan) == cs_conn) {
+            double cv = 0;
+            if (ca_array_get(DBR_DOUBLE, 1u, g_cardConfigChangePv->chan, &cv) == ECA_NORMAL &&
+                ca_pend_io(0.5) == ECA_NORMAL && (long)std::llround(cv) == 1) {
+                std::string cfgStr;
+                bool got = readCharPv(*g_cardConfigPv, cfgStr);
+                std::cout << "[epics] CARDCONFIGCHANGE=1, CARDCONFIG len="
+                          << cfgStr.size() << (got ? "" : " (read failed)") << std::endl;
+                if (got) applyCardConfigString(cfgStr);
+                caPut(*g_cardConfigChangePv, "0");   // 应用完立即复位（客户端等回 0）
+            }
+        }
+        // 逐通道 PV 直写检测 + pending 文件变化重读（各 500ms 一次）
+        static auto lastDirectPoll = std::chrono::steady_clock::now();
+        if (now - lastDirectPoll >= std::chrono::milliseconds(500)) {
+            lastDirectPoll = now;
+            pollCfgDirectWrites();
+            // pending 配置被外部（WebUI / msm_cli_config）改动 → 重刷 readback
+            static long long lastMtime = -1;
+            struct stat st{};
+            if (stat(g_pendingCfgPath.c_str(), &st) == 0 &&
+                (long long)st.st_mtime != lastMtime) {
+                lastMtime = (long long)st.st_mtime;
+                writeCfgReadback(loadCurrentCfg(), false);
             }
         }
 
@@ -1314,6 +1610,7 @@ int main(int argc, char** argv) {
 
         // 各分组按自己的 deadline 推送
         for (size_t gi = 0; gi < groups.size(); gi++) {
+            if (groups[gi].isCfg) continue;   // 配置 PV 由 writeCfgReadback 写
             if (now < due[gi]) continue;
             due[gi] = now + std::chrono::milliseconds(groups[gi].periodMs);
             for (auto& e : groups[gi].vars) {
