@@ -111,55 +111,26 @@ PV readback 名 = `CARD{c}CHANNEL{ch}{KEY}`。来源四方全部对上：
 | **缺**：逐通道配置 readback `CARD{c}CHANNEL{ch}{KEY}` | — | **加**（37 键全集；waveform NELM/FTVL 逐键照厂商 db） |
 | **缺**：EXTINFO（GMD 面，027.2 已在用） | — | **加**（bo，同 GMD 厂商 db；sim 代管库删该记录） |
 
-## 设计
-1. **pv_map.json**：删自创 control/groups 段；legacy 段转正为主段（site）；
-   增 CARDCONFIG / CARDCONFIGCHANGE / 37 键配置 PV（逐键带 FTVL/NELM，
-   照厂商 db）+ EXTINFO（bo）；枚举 int↔串对照表同入 pv_map（gen_db 与桥共读）
-2. **gen_db.py**：删自创展开；site 段展开 cards×ch；输出与两厂商 db 并集
-   逐记录可比对（验收项）
-3. **main_epics.cpp**：
-   - 删自创 PV 的映射与写入组（Process:/DAQ:/Storage: 写 PV、CTRL: 命令 PV；
-     quit 走 IPC 直发，无现场消费者）
-   - 增**配置 readback**：启动后 + 每次 apply 后，GETCONFIG 取当前配置 →
-     caPut `CARD{c}CHANNEL{ch}{KEY}`（枚举按表转 int；float 字段整型截断）
-   - 增 **CARDCONFIG 应用**：轮询 CHANGE，0→1 时取 CARDCONFIG 串 →
-     解析 `CARDINDEX:n;CHANNEL:ch;KEY:v;...;` → SETCONFIG（后端写 pending JSON，
-     下次 Start 生效，同厂商"下次触发生效"）→ 重 readback → 复位 CHANGE=0
-   - **逐通道直写检测**：PV 可写（waveform 天然可写）；桥轮询比对上次 apply 值，
-     发现差异 → SETCONFIG（厂商"PV=配置源"行为，OPI 直写亦生效）
-   - STARTACQ/HANDSHAKE/027.2 外部参数链路原样保留
-4. **后端（ConfigModule + IPC）**：新增 GETCONFIG / SETCONFIG 命令（见下节）
-5. **gen_pydm.py / msm_app.py**：随新 pv_map 适配（dev pydm 换现场名面）
-6. **文档**：README/PV 说明改为"PV 面 = 现场用法"；"兼容层"表述清除
-   （它不是兼容层，是主面）
-7. 配置双入口不变：WebUI 编辑器走 JSON，py_client 走 PV，同一配置存储
-
-## IPC 与桥实施（2026-12-16 勘察压缩）
-### 新增 IPC 命令（IPCServer 分发，同 SETSTORAGERUN 模式）
-- `GETCONFIG card=N ch=M` → 发 GetConfig 消息至 ConfigModule，**等回复**
-  （sendAndWait），返回该通道 JSON：全通道字段 + 全局存储字段
-  （SAVE→startStorage、SAVEPATH→dataSavePath、FILENAME→fileName、
-  FILESIZE→maxSaveSizeMB、TRIGDELAYCORRECTION→trig_delay_time_fix）；
-  枚举按配置串返回，int 转换在桥侧
-- `SETCONFIG card=N ch=M KEY=V [KEY=V ...]` → SetConfig 消息，ConfigModule
-  映射 KEY→字段（含枚举反查）→ 更新 config_ + 持久化 pending JSON → 回 OK/err
-  （**不 live 生效**，下次 Start 重载，与 g_startFn 语义一致）
-### 新配置字段（config_impl：解析/序列化 + 通道键清单；DAQ 侧暂不消费，readback 保真）
-- `trig_baseline_mode`（0=固定基线 1=基线跟踪，默认 0）
-- `integration_start` / `integration_end`（GMD 积分窗口，默认 0）
-### 桥行为要点
-- readback 时机：启动（IOC 起来后首次）+ 每次 SETCONFIG 之后
-- CARDCONFIG 串：waveform CHAR 数组，caGet 按 CHAR 取 ≤10240B 截 NUL
-- CHANGE：waveform LONG×1，caGet 轮询；应用完立即 caPut 0（客户端 5s 超时等 0）
-- 直写检测与 readback 写不冲突：桥只 caGet 比较，不改写；apply 后才 caPut 归一值
-### 执行序（提交拆分）
-1. ✅ 键表定稿 + 四方交叉验证（87dad64）
-2. config_impl 新字段（独立小提交）
-3. pv_map.json 重构 + gen_db.py + db 重生 + main_epics.cpp + ConfigModule/IPC
-   （互相咬合，同一提交）
-4. gen_pydm.py / msm_app.py 适配
-5. 文档同步
-6. sim 栈验收（按下方 TODO 清单）
+## 设计（定稿 2026-12-16，实施方案 = 方案 B）
+1. **pv_map.json**：删自创 control/groups 段；legacy 段转正为 site；增 EXTINFO（bo）、
+   config 段（CARDCONFIG 协议 PV + 37 键，逐键带 ftvl/field/enum/app/str/bool/no_db）；
+   枚举 int↔串对照表同入 pv_map（gen_db 与桥共读）
+2. **gen_db.py**：site 展开 static / card(x) / channel(x,y) / extinfo + config 展开
+   CARDCONFIG/CHANGE 与 37 键×通道；输出与两厂商 db 并集逐键可比对
+3. **main_epics.cpp**（桥 = 现场 IOC 侧）：
+   - 删自创组轮询与 CTRL 命令面；保留 STARTACQ/HANDSHAKE/027.2/特征值/波形/静态
+   - **配置 readback**：读 pending（无则 runtime）配置 JSON → enum→int → 写
+     `CARD{x}CHANNEL{y}{KEY}`；时机 = 启动 / 每次 apply / pending mtime 变化
+   - **CARDCONFIG 应用**：轮询 CHANGE，为 1 → 读 CARDCONFIG 串 →
+     `CARDINDEX:n;CHANNEL:ch;KEY:v;...;` 解析 → 写 pending（msm_cli_config）→
+     重 readback → 复位 CHANGE=0（客户端等回 0）；**启动先写 CHANGE=0（NORD=1）**
+   - **逐通道直写检测**：500ms 批量读配置 PV 与已知值比较 → 变了单键 apply
+   - 配置写 = `msm_cli_config save / save-app --config pending`（与 WebUI 同一
+     存储与校验，原子写；**不改后端 IPC/ConfigModule**）；下次 Start 生效
+4. **gen_pydm.py / msm_app.py / run_scripts**：dev 界面与控制面改现场 PV 名
+5. **文档**：PV 说明为"PV 面 = 现场用法"（非兼容层）——README 无具体 PV 列表，
+   tasks 内表述已同步
+6. 配置双入口不变：WebUI 编辑器走 JSON，py_client 走 PV，同一 pending 配置
 
 ## 键→配置字段映射（定稿 2026-12-16）
 逐通道键 → `DaqParameter.Cards.Card#N.Channels.Channel#M.*`：
@@ -190,24 +161,69 @@ PV readback 名 = `CARD{c}CHANNEL{ch}{KEY}`。来源四方全部对上：
 | FILENAME | fileName |
 | FILESIZE | maxSaveSizeMB |
 
-## TODO
-- [ ] config_impl 新字段（trig_baseline_mode / integration_start / integration_end）
-- [ ] ConfigModule/IPC：GETCONFIG / SETCONFIG 命令 + Controller 路由
-- [ ] pv_map.json 重构（373 → 现场全集：231 保留 + CARDCONFIG/CHANGE +
-      37 键×16 通道 + EXTINFO）+ gen_db.py + db 重生
-- [ ] main_epics.cpp：删自创映射；增 readback 写 + CARDCONFIG 解析应用 +
-      CHANGE 复位 + 直写检测
-- [ ] EXTINFO 进主 db；msm_ext_run.db 代管库删该记录
-- [ ] gen_pydm.py / msm_app.py 适配
-- [ ] 文档同步（"兼容层"→"PV 面"）
-- [ ] sim 栈验收：
-      - **db 面比对**：生成 db 的记录名+类型（FTVL/NELM）与两厂商 db 并集一致
-      - PD 版 py_client 直连（Prefix.cfg 指 sim 前缀）：CARDCOUNT/CARDRUN1/
-        STARTACQ 起停/主波形+DOWNSAMPLE 比例读/特征值读
-      - GMD 现场版 py_client 直连（frame_format=gmd 配置）：INTEGRATION/
-        ABSOLUTEINTEGRATION 特征值读、配置键 readback
-      - CARDCONFIG 下发（TrigLength + SAVEPATH 各一）→ pending JSON 变更 +
-        CHANGE 复位 + 下次 start 生效 + readback 更新
-      - 逐通道 PV 直写（不经 CARDCONFIG）→ SETCONFIG 生效
-      - 027.2 外部参数链路复验（FEL/实验站各一轮）
-      - 自创名 no such PV
+## 实施方案（定稿 2026-12-16，用户确认方案 B）
+**方案 B（桥解析 + msm_cli_config 写 pending，不改后端 IPC/ConfigModule）：**
+- 桥解析 CARDCONFIG → 按 pv_map.config.keys 的 field/enum 反查 → 调
+  `msm_cli_config save --config pending --scope channel --card N --channel M --set Field=Value`
+  （app 字段走 `save-app --json '{...}'`）→ 原子写 pending（与 WebUI 同一存储、
+  同一校验）；下次 Start 生效（后端 start 链 pending→runtime 重载）
+- readback：桥读 pending 优先（否则 runtime）→ 按 enum→int 转 → 写配置 PV；
+  时机 = 启动 / 每次 apply / pending mtime 变化
+- CARDCONFIGCHANGE 脉冲：轮询读到 1 → 取 CARDCONFIG 串 → 应用 → 立即复位 0；
+  **启动时先写 0（NORD=1）**，否则客户端 `status == 0` 对空数组抛异常
+- 直写检测：500ms 批量读配置 PV，与上次已知值不同 → 单键 apply
+- RUNENABLE 布尔字段：PV 0/1 ↔ 配置 true/false；SAVE/SAVEPATH/FILENAME/
+  FILESIZE/TRIGDELAYCORRECTION 为 app 全局字段；DOWNSAMPLE 在 site 段已建 PV
+  （config 键表里 no_db=true 不重复建）
+- db 记录类型：整面 waveform（照厂商）；TRIGSOURCE/MODE/POLARITY/LENGTH 统一
+  LONG（厂商 db 仅 CARD1CHANNEL1 为 DOUBLE、其余 15 通道 LONG，属厂商自身
+  不一致，客户端读 int 均兼容）；厂商没有的 DEADTIME/LIGHT 通道级 32 条多建无害
+
+## TODO（已完成于 2026-12-16，提交链见下）
+- [x] config_impl 新字段：integration_start/end 026 已有；补 trig_baseline_mode
+      （Fixed Baseline/Baseline Tracking，同厂商）+ 可编辑键清单/枚举
+- [x] pv_map.json 重构（373 → 778：site 231+EXTINFO + CARDCONFIG/CHANGE +
+      37 键×16 通道，DOWNSAMPLE 不重复）+ gen_db.py + db 重生
+- [x] main_epics.cpp：删自创组轮询/CTRL；增 readback + CARDCONFIG 解析 +
+      CHANGE 复位 + 直写检测；STARTACQ/HANDSHAKE/027.2 链路原样保留
+- [x] EXTINFO 进主 db（bo，同 GMD 厂商 db）；msm_ext_run.db 删该记录
+- [x] gen_pydm.py / msm_app.py / run_scripts 适配
+- [x] sim 栈验收（见下；现场 py_client 原码无头实测 + pyepics 实测）
+
+## 验收记录（2026-12-16，sim 栈 2 卡 8ch，PD 客户端 Prefix.cfg=BE-FEL1-HSS:ADC-1:）
+- **db 面比对**：生成 778 条 vs 两厂商 db 并集 747 条
+  - 多建 32 条（CARD{x}CHANNEL{y}DEADTIME / LIGHT 通道级，全集无害）
+  - 缺 1 条（厂商 TEST 记录，客户端不用，不建）
+  - FTVL/NELM：除厂商自身不一致的 CARD1CHANNEL1 4 键（TRIGSOURCE/MODE/
+    POLARITY/LENGTH 厂商 DOUBLE，我方统一 LONG）外全一致
+- **PD 版 py_client 原码无头实测**（ZkcxConfigDialog + ConfigSender）：
+  - 32 项 readback 全对（SAVEPATH=/mnt/localssd、FILENAME=PD、FILESIZE=512、
+    RunEnable=1、TrigSource=4、TrigMode=2、TrigPolarity=1、TrigLength=512、
+    DownSample=1、WorkMode=3、TrigDelayCorrection=450、High/Low=10/-10 …）
+  - 改 TrigLength 512→2000 → ConfigSender 只发该项 → CARDCONFIG+CHANGE 脉冲
+    → 复位 0、readback 2000、pending JSON TrigLength=2000 ✓
+- **GMD 面**（frame_format=gmd）：INTEGRATION=-2092.37 / ABSOLUTEINTEGRATION=
+  2092.37 有值（PD 模式恒 0 ✓）；GMD 键下发 TRIGBASELINEMODE:1 +
+  INTEGRATIONSTART:100 + INTEGRATIONEND:200 → pending 存 "Baseline Tracking" /
+  "100" / "200"，readback 1/100/200 ✓
+- **CARDCONFIG → 下次 start 生效**：下发后 STARTACQ=1 → runtime JSON
+  TrigLength=2000 / dataSavePath=/tmp/xx ✓（再 STOP ✓）
+- **直写检测**：直接写 CARD1CHANNEL1TRIGLEVEL=77 → pending TrigLevel=77 ✓
+- **特征值/波形/静态**：CARDCOUNT=1、CARD1=1073、CARDRUN1 随起停 1/0、
+  MAXVALUE≈115.44、VPP≈1.18、BUNCHID 有值、波形 UCHAR 4128 字节、HANDSHAKE=1 ✓
+- **027.2 复验**：EXTINFO=0（FEL/bo 在 DB_LONG 转换 OK）→ 无 SETSTORAGERUN；
+  EXTINFO=1 → 桥发 `SETSTORAGERUN extInfo=1 runMode=2 runId=42 proposalId=p000042`
+  → 后端 external run mode runId=42（不自增）✓
+- **自创名 no such PV**：CTRL:start / Process:ch1_frames / DAQ:ch1_frames /
+  Process:wave_ch1 均 Channel connect timed out ✓
+- 测试中改过的 pending/runtime 已恢复原样（备份 /tmp/pending_backup.json）；
+  startStorage=false 无新存盘数据
+- **留给用户**：用现场 GMD 版 py_client 直连（Prefix.cfg 改 BE-FEL1-HSS:ADC-1: 或
+  在 GMD 栈上试）做最终确认；GMD 客户端 `DOWNSAMPLE`/主波形等在 GMD 栈返回值的
+  含义由现场终端确认。
+
+## 提交链（028）
+- e6d7c39 立项 → e90f060 修订（转正现场名面）→ 87dad64 键表定稿（37 键）→
+  7fcc523 勘察压缩（厂商 db 取证）→ 49f8218 028.2 配置层新字段 →
+  7c6ab17 028.3 PV 面转正 + 配置 PV 落地（方案 B）→
+  6eff447 028.4 dev 界面/控制面适配 + RUNENABLE/CHANGE 修复
