@@ -18,6 +18,8 @@
 #include <iomanip>
 #include <poll.h>
 #include <unistd.h>
+#include <sys/file.h>
+#include <fcntl.h>
 #include <mutex>
 #include <string>
 
@@ -182,10 +184,31 @@ static void printStatus(const ModuleDAQ& daq,
     std::cout << "============================\n" << std::endl;
 }
 
+
+// 单实例保护：同一时刻只允许一个后端。两个后端并发读同一批卡会撕裂数据流
+//（pass 边界出现秒级跳变、通道间 bunch_id 错位），且第二个会把 IPC socket 抢走。
+static int acquireBackendLock() {
+    int fd = ::open("/tmp/msm_daq.lock", O_CREAT | O_RDWR, 0666);
+    if (fd < 0) return -1;
+    if (::flock(fd, LOCK_EX | LOCK_NB) != 0) { ::close(fd); return -1; }
+    std::string pid = std::to_string((long)::getpid()) + "\n";
+    ::ftruncate(fd, 0);
+    ssize_t w = ::pwrite(fd, pid.data(), pid.size(), 0);
+    (void)w;
+    return fd;
+}
+
 int main() {
     signal(SIGINT, handle_signal);
     signal(SIGTERM, handle_signal);
     signal(SIGPIPE, SIG_IGN);
+
+    // 单实例保护（双后端并发会撕裂卡数据流）
+    int backendLockFd = acquireBackendLock();
+    if (backendLockFd < 0) {
+        std::cerr << "[main] 已有后端实例在运行（/tmp/msm_daq.lock 被占用），本进程退出\n";
+        return 2;
+    }
 
     auto& bus = msm::MessageBus::instance();
 

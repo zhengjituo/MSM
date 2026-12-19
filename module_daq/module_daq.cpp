@@ -4,6 +4,7 @@
 #include "CxDeviceInternal.h"
 #include "CxDefine.h"
 #include <iostream>
+#include <fstream>
 #include <cstring>
 #include <chrono>
 #include <thread>
@@ -11,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <atomic>
 #include <climits>
 #include <unordered_map>
 #include <set>
@@ -114,7 +116,6 @@ ModuleDAQ::Stats ModuleDAQ::getStats() const {
         const auto& slot = activeChannels_[i];
         s.total_frames.push_back(slot.totalFrames.load());
         s.overflow_count.push_back(slot.ring ? slot.ring->getOverflowCount() : 0);
-        s.sdk_drops.push_back(slot.upstreamDrops.load());
         s.ring_drop_frames.push_back(slot.ringDropFrames.load());
         s.frame_size.push_back(slot.frameSize.load());
         s.channel_ids.push_back(slot.ch);
@@ -496,7 +497,6 @@ void ModuleDAQ::onStop() {
     // 停止 = 主动断流：bunch 基线清零。否则下一轮 start 时，停止间隙
     // （秒级 bunch gap）会被误计成「上游丢帧」（实测每轮边界 4.3s gap）
     for (int i = 0; i < activeChCount_; i++)
-        activeChannels_[i].lastBunch = 0;
 
     setTriggerOutput(false);
     std::cout << "[ModuleDAQ] [" << nowStamp() << "] 3010 trigger off\n";
@@ -524,12 +524,7 @@ void ModuleDAQ::onStop() {
 void ModuleDAQ::onReset() {
     for (int i = 0; i < activeChCount_; i++) {
         activeChannels_[i].totalFrames.store(0);
-        activeChannels_[i].upstreamDrops.store(0);
         activeChannels_[i].ringDropFrames.store(0);
-        activeChannels_[i].lastBunch = 0;
-        activeChannels_[i].gapHist.fill(0);
-        activeChannels_[i].gapTotal = 0;
-        activeChannels_[i].stepMode = 0;
         if (activeChannels_[i].ring)
             activeChannels_[i].ring->resetOverflow();
     }
@@ -543,20 +538,8 @@ void ModuleDAQ::onStatus(msm::Message& response) {
                           std::to_string(s.total_frames[i]));
         response.data.set("ch" + std::to_string(i + 1) + "_overflow",
                           std::to_string(s.overflow_count[i]));
-        response.data.set("ch" + std::to_string(i + 1) + "_sdk_drops",
-                          std::to_string(s.sdk_drops[i]));
         response.data.set("ch" + std::to_string(i + 1) + "_ring_drop_frames",
                           std::to_string(s.ring_drop_frames[i]));
-        // SDK 侧缓冲占用（尚未读回的帧数；上游丢帧的前置指标，满=正在丢）
-        if (acquiring_.load() && activeChannels_[i].cardHandle) {
-            uint32_t fcount = 0;
-            int32_t rc = CxDeviceGetChannelFramesCount(activeChannels_[i].cardHandle,
-                                                       activeChannels_[i].ch, &fcount);
-            response.data.set("ch" + std::to_string(i + 1) + "_sdk_buf_frames",
-                              rc == 0 ? std::to_string(fcount) : "0");
-        } else {
-            response.data.set("ch" + std::to_string(i + 1) + "_sdk_buf_frames", "0");
-        }
         response.data.set("ch" + std::to_string(i + 1) + "_frame_size",
                           std::to_string(s.frame_size[i]));
         response.data.set("ch" + std::to_string(i + 1) + "_slot",
@@ -635,68 +618,6 @@ void ModuleDAQ::readLoop(int cardNo, const std::vector<int>& chIds) {
                 if (bytes == 0) continue;
             }
 
-            // Bunch 连续性检查：上游（卡/SDK）丢帧必须可见。SDK 无计数器
-            //（实测 GetChannelStatus 各名字均无效）→ 由 bunch_id 序列间隙推断：
-            // 1 bunch/µs 全局时钟，帧间步长 ≈ 1e6/触发率（100.828kHz → 9/10 交替，
-            // 名义步长取最小间隙）；真实丢帧产生 gap > 1.5× 步长。
-            if (flen >= 72) {
-                const uint8_t* base = buf.data();
-                uint64_t prev = slot.lastBunch;
-                for (uint32_t j = 0; j < n; j++) {
-                    const uint8_t* f = base + (size_t)j * flen;
-                    if (f[0] != 0xEB || f[1] != 0x91) continue;
-                    uint64_t bid = readU48BE(f + flen - 64 + 2);
-                    if (bid == 0) continue;
-                    if (prev) {
-                        if (bid <= prev) {   // bunch 回绕/卡复位：重新基线
-                            prev = bid;
-                            continue;
-                        }
-                        uint64_t gap = bid - prev;
-                        // 众数学习名义步长（100.828kHz → gap 9/10 交替，众数稳定）
-                        slot.gapTotal++;
-                        if (gap < 64) slot.gapHist[gap]++;
-                        if (slot.gapTotal % 1024 == 0) {
-                            if (slot.gapTotal < 100) {
-                                slot.stepMode = 0;
-                            } else {
-                                uint64_t best = 0, bm = 0;
-                                for (uint64_t g = 1; g < 64; g++)
-                                    if (slot.gapHist[g] > best) { best = slot.gapHist[g]; bm = g; }
-                                slot.stepMode = bm;
-                            }
-                        }
-                        if (gap > 1000000) {
-                            // 巨型 gap 诊断（排查读数异常：定位 pass/帧长/前后值）
-                            std::cerr << "[ModuleDAQ] ch" << slot.ch
-                                      << " HUGE GAP: pass=" << passNo << " n=" << n
-                                      << " flen=" << flen << " prev=" << prev
-                                      << " bid=" << bid << " gap=" << gap << "\n";
-                        }
-                        if (slot.stepMode >= 4 && slot.stepMode <= 60 &&
-                            gap > (uint64_t)((double)slot.stepMode * 1.5)) {
-                            double d = (double)(gap - slot.stepMode) / (double)slot.stepMode;
-                            if (d > 0.5) {
-                                uint64_t add = (uint64_t)(d + 0.5);
-                                slot.upstreamDrops.fetch_add(add, std::memory_order_relaxed);
-                                int64_t nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                                    std::chrono::steady_clock::now().time_since_epoch()).count();
-                                if (nowMs - slot.lastUpLogMs > 1000) {
-                                    slot.lastUpLogMs = nowMs;
-                                    std::cerr << "[ModuleDAQ] ch" << slot.ch
-                                              << " UPSTREAM DROP: bunch gap " << gap
-                                              << " (step " << slot.stepMode << "), 缺 " << add
-                                              << " 帧（累计 "
-                                              << slot.upstreamDrops.load(std::memory_order_relaxed)
-                                              << "，卡/SDK 侧）\n";
-                                }
-                            }
-                        }
-                    }
-                    prev = bid;
-                }
-                if (prev) slot.lastBunch = prev;
-            }
 
             slot.frameSize.store(flen);
             slot.ring->setExpectedPacketSize(flen);

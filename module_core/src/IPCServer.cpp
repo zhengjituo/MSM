@@ -90,6 +90,23 @@ void IPCServer::start()
         }
     }
 
+    // 单实例保护：socket 上已有活着的服务端时拒绝启动，避免把它的 IPC 抢走
+    {
+        sockaddr_un probeAddr;
+        memset(&probeAddr, 0, sizeof(probeAddr));
+        probeAddr.sun_family = AF_UNIX;
+        strncpy(probeAddr.sun_path, socketPath_.c_str(), sizeof(probeAddr.sun_path) - 1);
+        int probeFd = ::socket(AF_UNIX, SOCK_STREAM, 0);
+        if (probeFd >= 0) {
+            bool live = (::connect(probeFd, (sockaddr*)&probeAddr, sizeof(probeAddr)) == 0);
+            ::close(probeFd);
+            if (live) {
+                std::cerr << "[IPCServer] " << socketPath_
+                          << " 已有活着的后端，本进程放弃绑定（请先停掉另一个实例）\n";
+                return;
+            }
+        }
+    }
     unlink(socketPath_.c_str());
     serverFd_ = socket(AF_UNIX, SOCK_STREAM, 0);
     if (serverFd_ < 0) {
