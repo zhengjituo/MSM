@@ -383,41 +383,54 @@ static bool caPut(PvEntry& e, const std::string& value) {
     return ret == ECA_NORMAL;
 }
 
-// ─── task 027.2：外部 run 参数一次性读取（同厂商 FetchExternalRunParams）───
 // 厂商用 caget 子进程（-t 3）；这里直接用 libca：临时开 channel、等连接、
 // 读一次、关 channel。PV 不存在时等满 3s 超时（同厂商 3s 预算）。
-static bool caGetOnce(const std::string& pv, void* buf, int dbrType) {
+static bool caGetOnce(const std::string& pv, void* buf, int dbrType,
+                      int connectTimeoutMs = 3000, int readTimeoutS = 3) {
     chid chan = nullptr;
     if (ca_create_channel(pv.c_str(), nullptr, nullptr,
                           CA_PRIORITY_OPI, &chan) != ECA_NORMAL || !chan)
         return false;
     bool ok = false;
-    for (int i = 0; i < 300 && ca_state(chan) != cs_conn; i++)
+    int steps = connectTimeoutMs / 10;
+    for (int i = 0; i < steps && ca_state(chan) != cs_conn; i++)
         ca_pend_event(0.01);
     if (ca_state(chan) == cs_conn) {
         int st = ca_array_get(dbrType, 1u, chan, buf);
-        if (st == ECA_NORMAL) st = ca_pend_io(3);
+        if (st == ECA_NORMAL) st = ca_pend_io(readTimeoutS);
         ok = (st == ECA_NORMAL);
     }
     ca_clear_channel(chan);
     return ok;
 }
 
-// STARTACQ=1 时调用。返回 true = 实验站模式，outSetCmd 为要发给后端的
-// SETSTORAGERUN 命令；false = FEL 模式（EXTINFO 读不到/为 0，同厂商回退）。
-// 各 PV 读失败时用厂商默认值（runMode=0 / runId=1 / p000001），与 caget
-// 失败路径一致。
+// ─── task 027.2：外部 run 参数读取（仅在 app_config.extModeEnable=true 时启用）───
+// 保底：任一外部 PV 读不到/超时/值非法 → 回退 FEL 并告警（不建兜底目录，不弹框）
 static bool fetchExtRunParams(std::string& outSetCmd) {
     dbr_long_t v = 0;
     long extInfo = 0;
-    if (!g_extInfoPv.empty() && caGetOnce(g_extInfoPv, &v, DBR_LONG))
+    if (!g_extInfoPv.empty() && caGetOnce(g_extInfoPv, &v, DBR_LONG, 1000, 1))
         extInfo = (long)v;
-    if (extInfo == 0) return false;   // FEL2（或 EXTINFO 不可读 → 本地存储）
+    if (extInfo == 0) return false;
 
-    // RUNMODE：AMO_COL/AMO_MBS/SES_TAP/SES_PEM/SSS → 0..4
-    int runMode = 0;   // 厂商默认 AMO_COL
+    auto t0 = std::chrono::steady_clock::now();
+    auto budgetLeft = [&]() {
+        auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - t0).count();
+        return ms < 2000;
+    };
+    auto giveUp = [](const char* what) {
+        std::cerr << "[epics] 外部参数 " << what
+                  << " 读取失败/超时，本次回退 FEL 存盘（不写实验站目录）\n";
+        return false;
+    };
+
+    int runMode = 0;
     dbr_string_t sbuf = {0};
-    if (caGetOnce("BE-FEL2-DAA:RUNMODE", sbuf, DBR_STRING)) {
+    if (!budgetLeft()) return giveUp("BE-FEL2-DAA:RUNMODE");
+    if (!caGetOnce("BE-FEL2-DAA:RUNMODE", sbuf, DBR_STRING, 1000, 1))
+        return giveUp("BE-FEL2-DAA:RUNMODE");
+    {
         std::string m((const char*)sbuf);
         while (!m.empty() && (m.back() == ' ' || m.back() == '\r' || m.back() == '\n'))
             m.pop_back();
@@ -426,27 +439,24 @@ static bool fetchExtRunParams(std::string& outSetCmd) {
         else if (m == "SES_TAP") runMode = 2;
         else if (m == "SES_PEM") runMode = 3;
         else if (m == "SSS")     runMode = 4;
-        else
-            std::cout << "[epics] RUNMODE 未识别: '" << m << "' → 按默认 AMO_COL\n";
-    } else
-        std::cout << "[epics] BE-FEL2-DAA:RUNMODE 读不到 → 按默认 AMO_COL\n";
-
+        else return giveUp("RUNMODE 值未识别");
+    }
     static const char* beams[] = {"AMO-COL", "AMO-MBS", "SES-TAP", "SES-PEM", "SSS"};
     const char* be = beams[runMode];
 
-    // RUNID：合法 1..99999，否则厂商默认 1
     long runId = 0;
-    if (caGetOnce(std::string("BE-FEL2-") + be + ":RUNID", &v, DBR_LONG))
-        runId = (long)v;
-    if (runId < 1 || runId > 99999) {
-        if (runId) std::cout << "[epics] RUNID=" << runId << " 越界 → 按默认 1\n";
-        runId = 1;
-    }
-    // PROPOSALID：>0，否则厂商默认 1（p000001）
+    if (!budgetLeft()) return giveUp("RUNID");
+    if (!caGetOnce(std::string("BE-FEL2-") + be + ":RUNID", &v, DBR_LONG, 1000, 1))
+        return giveUp("RUNID");
+    runId = (long)v;
+    if (runId < 1 || runId > 99999) return giveUp("RUNID 值越界");
+
     long propId = 0;
-    if (caGetOnce(std::string("BE-FEL2-") + be + ":PROPOSALID", &v, DBR_LONG))
-        propId = (long)v;
-    if (propId < 1) propId = 1;
+    if (!budgetLeft()) return giveUp("PROPOSALID");
+    if (!caGetOnce(std::string("BE-FEL2-") + be + ":PROPOSALID", &v, DBR_LONG, 1000, 1))
+        return giveUp("PROPOSALID");
+    propId = (long)v;
+    if (propId < 1) return giveUp("PROPOSALID 值非法");
 
     char pbuf[16];
     snprintf(pbuf, sizeof(pbuf), "p%06ld", propId);
@@ -457,7 +467,10 @@ static bool fetchExtRunParams(std::string& outSetCmd) {
     return true;
 }
 
-// ─── 控制通道：订阅 / 分发 ──────────────────────────────────
+// 当前生效配置（pending 优先，runtime 兜底）
+static json loadCurrentCfg();
+
+// ─── 控制通道：订阅 / 分发 ─────────────────────────────────
 
 static void ctrlEventCb(struct event_handler_args args) {
     auto* e = static_cast<PvEntry*>(ca_puser(args.chid));
@@ -530,10 +543,23 @@ static int ctrlDrain(IPCClient& ipc) {
             if (val == "1") {
                 // task 027.2：START 前一次性取外部 run 参数（同厂商）；
                 // EXTINFO≠0 才发 SETSTORAGERUN，后端据此走实验站命名
-                std::string setCmd;
-                if (fetchExtRunParams(setCmd)) {
-                    std::cout << "[epics] " << setCmd << "\n";
-                    ipc.send(setCmd);
+                // 存盘模式总开关 app_config.extModeEnable：
+                // 默认关（固定 FEL + 本地路径，不碰外部 PV）；打开才读 EXTINFO/外部 PV
+                {
+                    json cur = loadCurrentCfg();
+                    bool extOn = false;
+                    try {
+                        auto ac = cur.find("app_config");
+                        if (ac != cur.end() && ac->is_object())
+                            extOn = ac->value("extModeEnable", false);
+                    } catch (...) {}
+                    if (extOn) {
+                        std::string setCmd;
+                        if (fetchExtRunParams(setCmd)) {
+                            std::cout << "[epics] " << setCmd << "\n";
+                            ipc.send(setCmd);
+                        }
+                    }
                 }
                 cmd = "START";
             } else if (val == "0") cmd = "STOP";

@@ -27,20 +27,21 @@
 
 static std::atomic<bool> g_stop{false};
 static std::function<void()> g_startFn;
-static void handle_signal(int) {
-    g_stop.store(true);
-}
-
-// task 027.2：外部 run 参数（实验站模式）。桥在 STARTACQ 时从 PV 读取
-// （EXTINFO/RUNMODE/RUNID/PROPOSALID），经 IPC 送后端，下次 Start 一次性消费（同厂商）
+// task 027.2：外部 run 参数（实验站模式）。仅在 app_config.extModeEnable=true 时生效：
+// 桥在 STARTACQ 时读外部 PV（EXTINFO/RUNMODE/RUNID/PROPOSALID）经 IPC 下发，下次 Start 一次性消费。
 struct RunParams {
     int extInfo = 0;   // 0 = FEL2，非 0 = 实验站
     int runMode = 0;   // 0=amo_col 1=amo_mbs 2=ses_tap 3=ses_pem 4=sss
     int runId = 0;
     std::string proposalId;
+    bool valid = false;
 };
 static std::mutex g_runParamsMtx;
 static RunParams g_runParams;
+
+static void handle_signal(int) {
+    g_stop.store(true);
+}
 
 // 最近一次 Start 失败原因（供状态查询/UI 展示）
 static std::mutex g_startErrMtx;
@@ -75,7 +76,6 @@ public:
         } else if (msg.cmd == "Start" && g_startFn) {
             g_startFn();
         } else if (msg.cmd == "SetStorageRun") {
-            // task 027.2：桥下发的外部 run 参数（k=v 空格分隔），下次 Start 一次性消费
             RunParams rp;
             std::istringstream iss(msg.data.get("args"));
             std::string tok;
@@ -91,6 +91,7 @@ public:
                     else if (k == "proposalId") rp.proposalId = v;
                 } catch (...) {}
             }
+            rp.valid = true;
             {
                 std::lock_guard<std::mutex> lk(g_runParamsMtx);
                 g_runParams = rp;
@@ -245,16 +246,16 @@ int main() {
             return;
         }
         const auto& cfg2 = configModule.config();
-        // task 027：命名参数按模式——
-        // 实验站（桥一次性下发外部 PV 参数）：用 PV runId，不自增、不持久化
-        // FEL（缺省）：runId 每次 start 自增 +1 并持久化（同厂商决策 5）
+        // 存盘模式：
+        //   默认（extModeEnable=false）：固定 FEL + 本地路径，runId 自增，不依赖 EPICS；
+        //   打开（true）：若桥下发了 SETSTORAGERUN 则走实验站命名（runId 不自增）。
         RunParams rp;
         {
             std::lock_guard<std::mutex> lk(g_runParamsMtx);
             rp = g_runParams;
             g_runParams = RunParams{};   // 一次性消费
         }
-        bool extMode = (rp.extInfo > 0);   // 模式只由 EXTINFO 决定（同厂商）
+        bool extMode = cfg2.ext_mode_enable && rp.valid && rp.extInfo > 0;
         if (extMode && rp.runId < 1) rp.runId = 1;   // RUNID 缺失时厂商默认 1
         if (extMode)
             std::cout << "[main] external run mode: runId=" << rp.runId

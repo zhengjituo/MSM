@@ -93,6 +93,9 @@ struct ConfigImpl {
     int pv_info_freq_hz = 2;
     int run_id = 234;
     bool start_storage = false;
+    // 存盘模式总开关（app_config.extModeEnable，默认 false）：
+    // false = 固定 FEL + 本地路径（不依赖 EPICS）；true = 启用桥下发的实验站模式
+    bool ext_mode_enable = false;
     // 触发频率 kHz（批次 = 本值×100 帧，约 100ms）。默认取大（100kHz）更安全：
     // 设小了而实际高触发时，单批帧数太少、消费跟不上会顶爆缓存；
     // 设大了而实际低触发只影响出数延迟，运行时探测会在启动时/60s 内自动纠正。

@@ -169,6 +169,7 @@
     "kafkaRenameTopic": "",
     "trigDelayTimeFix": 450,
     "RingSizeMB": 256,
-    "DefaultTrigRate": 100
+    "DefaultTrigRate": 100,
+    "extModeEnable": false
   }
 }

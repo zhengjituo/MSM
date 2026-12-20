@@ -83,6 +83,9 @@ void ModuleStorage::onConfigure(const msm::Json& data) {
         batchSize_ = (size_t)nbs;
     }
     if (data.contains("FrameSize"))      frameSize_ = data.getInt("FrameSize");
+    if (data.contains("ExtInfo"))    extInfo_ = data.getInt("ExtInfo");
+    if (data.contains("RunMode"))    runMode_ = data.getInt("RunMode");
+    if (data.contains("ProposalId")) proposalId_ = data.get("ProposalId");
     if (data.contains("Slot"))           slot_ = data.getInt("Slot");
     if (data.contains("CardSlots")) {
         // 逗号分隔的每通道卡槽号（ConfigModule 下发，与 ring 同序）
@@ -92,9 +95,6 @@ void ModuleStorage::onConfigure(const msm::Json& data) {
         while (std::getline(ss, tok, ','))
             if (!tok.empty()) cardSlots_.push_back(std::stoi(tok));
     }
-    if (data.contains("ExtInfo"))    extInfo_ = data.getInt("ExtInfo");
-    if (data.contains("RunMode"))    runMode_ = data.getInt("RunMode");
-    if (data.contains("ProposalId")) proposalId_ = data.get("ProposalId");
     // task 027.3：Kafka 文件完成通知（同厂商闸门 kafkaEnabled && broker 非空）；
     // 只在携带 Kafka 键的 Configure（进程启动分发）里处理，start 链的
     // Storage-only Configure 不带这些键，publisher 进程内保持
@@ -445,14 +445,15 @@ std::string ModuleStorage::buildDirPath() const {
     strftime(dateBuf, sizeof(dateBuf), "%Y%m%d", &lt);
     char runBuf[16];
     snprintf(runBuf, sizeof(runBuf), "%05d", runId_);
-    // 厂商格式（task 027），两种模式（EXTINFO PV 控制，桥读取下发）：
+    // 模式由上层决定（main：app_config.extModeEnable + 桥下发 SETSTORAGERUN）
     if (extInfo_ != 0) {
         // 实验站: {dataSavePath}/{beamline}/{proposalId}/raw/diagData/r{runId:05d}
         static const char* beams[] = {"amo_col", "amo_mbs", "ses_tap", "ses_pem", "sss"};
         const char* beam = (runMode_ >= 0 && runMode_ <= 4) ? beams[runMode_] : beams[0];
         return savePath_ + "/" + beam + "/" + proposalId_ + "/raw/diagData/r" + runBuf;
     }
-    // FEL2: {dataSavePath}/fel2/diagData/raw/{fileName}/{YYYYMMDD}/r{runId:05d}
+    // FEL2（默认）: {dataSavePath}/fel2/diagData/raw/{fileName}/{YYYYMMDD}/r{runId:05d}
+    // 数据先落本地盘，NFS 同步由独立进程负责，采集不耦合外部存储
     // 无 card 子目录（厂商已注释掉），卡号进文件名
     return savePath_ + "/fel2/diagData/raw/" + fileName_
         + "/" + dateBuf + "/r" + runBuf;

@@ -72,9 +72,6 @@ private:
     std::vector<int> cardSlots_;   // 每通道卡槽号（文件名 CardN 段，与 ring 同序）
     // 实验站模式（task 027.2）：EXTINFO≠0 时按 PV 参数走另一套目录，
     // 由桥在 STARTACQ 时一次性读取下发（同厂商）；FEL 模式全为缺省值
-    int extInfo_ = 0;
-    int runMode_ = 0;
-    std::string proposalId_;
     // Kafka 文件完成通知（task 027.3，同厂商）：enabled 且 broker/topic 非空才创建；
     // 进程启动时创建一次，完成点（轮转/停采 rename 成功后）发最终完整路径
     std::unique_ptr<KafkaPublisher> kafka_;
@@ -95,6 +92,9 @@ private:
     };
     ChFile files_[MAX_CH];
 
+    int extInfo_ = 0;              // 0=FEL 布局；非0=实验站布局（实验站模式开关打开且桥下发时）
+    int runMode_ = 0;              // 实验站 beamline 映射（0=amo_col…4=sss）
+    std::string proposalId_;       // 实验站提案号（p%06d）
     std::string statePath_ = ".";
     int sessionId_ = 0;
     std::atomic<bool> recording_{false};

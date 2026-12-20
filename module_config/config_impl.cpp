@@ -122,6 +122,7 @@ bool ConfigImpl::loadFromJsonString(const std::string& json) {
         pv_info_freq_hz = findInt(app, "pvInfoUpdateFreHz", 2);
         run_id = findInt(app, "runId", 234);
         start_storage = findValue(app, "startStorage") == "true";
+        ext_mode_enable = findValue(app, "extModeEnable") == "true";
         default_trig_rate_khz = findDouble(app, "DefaultTrigRate", 100.0);
         kafka_enabled = findValue(app, "kafkaEnabled") == "true";
         kafka_broker = findValue(app, "kafkaBroker");
@@ -351,6 +352,7 @@ bool ConfigImpl::saveToJson(const std::string& path) const {
     f << "        \"pvInfoUpdateFreHz\": " << pv_info_freq_hz << ",\n";
     f << "        \"runId\": " << run_id << ",\n";
     f << "        \"startStorage\": " << (start_storage ? "true" : "false") << ",\n";
+    f << "        \"extModeEnable\": " << (ext_mode_enable ? "true" : "false") << ",\n";
     f << "        \"DefaultTrigRate\": " << default_trig_rate_khz << ",\n";
     f << "        \"kafkaEnabled\": " << (kafka_enabled ? "true" : "false") << ",\n";
     f << "        \"kafkaBroker\": \"" << kafka_broker << "\",\n";
