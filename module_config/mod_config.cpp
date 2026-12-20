@@ -116,12 +116,18 @@ void ConfigModule::onDistribute(bool isInit) {
         msm::MessageBus::instance().send(daqMsg);
     }
 
+    // 批次 = 触发频率 × 100ms（DefaultTrigRate 单位 kHz，默认 100kHz → 10000 帧）
+    long batchFromRate = std::lround(config_.default_trig_rate_khz * 100.0);
+    if (batchFromRate < 1) batchFromRate = 1;
+    if (batchFromRate > 10000) batchFromRate = 10000;
+    int batchSizeCfg = (int)batchFromRate;
+
     // Distribute to Process
     {
         msm::Message procMsg("Configure");
         procMsg.setTarget("Process");
         procMsg.setSender("ConfigModule");
-        procMsg.data.set("BatchSize", 10000);
+        procMsg.data.set("BatchSize", batchSizeCfg);
         procMsg.data.set("FrameSize", (int)config_.frame_size);
         procMsg.data.set("StorageTarget", "Storage");
         procMsg.data.set("FrameFormat", config_.frame_format);
@@ -138,7 +144,7 @@ void ConfigModule::onDistribute(bool isInit) {
         storMsg.data.set("FileType", config_.file_type);
         storMsg.data.set("MaxSaveSizeMB", config_.max_save_size_mb);
         storMsg.data.set("RunId", config_.run_id);
-        storMsg.data.set("BatchSize", 10000);
+        storMsg.data.set("BatchSize", batchSizeCfg);
         storMsg.data.set("FrameSize", (int)config_.frame_size);
         storMsg.data.set("Slot", config_.slot);
         // 每通道卡槽号（task 027 文件名 CardN 段），逗号分隔：与 DAQ 建 ring 同序

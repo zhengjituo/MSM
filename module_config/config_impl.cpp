@@ -34,6 +34,12 @@ static int findInt(const std::string& json, const std::string& key, int def = 0)
     return v.empty() ? def : std::stoi(v);
 }
 
+static double findDouble(const std::string& json, const std::string& key, double def = 0.0) {
+    std::string v = findValue(json, key);
+    if (v.empty()) return def;
+    try { return std::stod(v); } catch (...) { return def; }
+}
+
 static std::string findBrace(const std::string& json, const std::string& key) {
     size_t p = json.find("\"" + key + "\"");
     if (p == std::string::npos) return "";
@@ -116,6 +122,7 @@ bool ConfigImpl::loadFromJsonString(const std::string& json) {
         pv_info_freq_hz = findInt(app, "pvInfoUpdateFreHz", 2);
         run_id = findInt(app, "runId", 234);
         start_storage = findValue(app, "startStorage") == "true";
+        default_trig_rate_khz = findDouble(app, "DefaultTrigRate", 100.0);
         kafka_enabled = findValue(app, "kafkaEnabled") == "true";
         kafka_broker = findValue(app, "kafkaBroker");
         kafka_rename_topic = findValue(app, "kafkaRenameTopic");
@@ -344,6 +351,7 @@ bool ConfigImpl::saveToJson(const std::string& path) const {
     f << "        \"pvInfoUpdateFreHz\": " << pv_info_freq_hz << ",\n";
     f << "        \"runId\": " << run_id << ",\n";
     f << "        \"startStorage\": " << (start_storage ? "true" : "false") << ",\n";
+    f << "        \"DefaultTrigRate\": " << default_trig_rate_khz << ",\n";
     f << "        \"kafkaEnabled\": " << (kafka_enabled ? "true" : "false") << ",\n";
     f << "        \"kafkaBroker\": \"" << kafka_broker << "\",\n";
     f << "        \"kafkaRenameTopic\": \"" << kafka_rename_topic << "\",\n";

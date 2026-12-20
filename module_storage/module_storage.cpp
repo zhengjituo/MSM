@@ -76,7 +76,12 @@ void ModuleStorage::onConfigure(const msm::Json& data) {
     if (data.contains("FileType"))       fileType_ = data.get("FileType");
     if (data.contains("MaxSaveSizeMB"))  maxSaveSizeMB_ = data.getInt("MaxSaveSizeMB");
     if (data.contains("RunId"))          runId_ = data.getInt("RunId");
-    if (data.contains("BatchSize"))      batchSize_ = data.getInt("BatchSize");
+    if (data.contains("BatchSize")) {
+        int nbs = data.getInt("BatchSize");
+        if ((size_t)nbs != batchSize_)
+            std::cout << "[Storage] BatchSize -> " << nbs << "\n";
+        batchSize_ = (size_t)nbs;
+    }
     if (data.contains("FrameSize"))      frameSize_ = data.getInt("FrameSize");
     if (data.contains("Slot"))           slot_ = data.getInt("Slot");
     if (data.contains("CardSlots")) {
@@ -158,13 +163,9 @@ void ModuleStorage::onIdle() {
                 for (int i = 0; i < nCh_; i++) {
                     const uint8_t* chData = readBuf_.data() + i * batchBytes;
                     auto& f = files_[i];
-                    if (!f.fp) continue;
+                    if (!openFileOnFirstFrame(i, chData, batchSize_)) continue;
                     size_t written = fwrite(chData, 1, batchBytes, f.fp);
                     if (written == batchBytes) {
-                        if (!f.hasFirstBunch) {
-                            f.firstBunchID = parseBunchID(chData, frameSize_);
-                            f.hasFirstBunch = true;
-                        }
                         f.bytesWritten += written;
                         f.framesConsumed.fetch_add((int64_t)batchSize_);
                         f.bytesSaved.fetch_add((int64_t)written);
@@ -188,17 +189,14 @@ void ModuleStorage::onIdle() {
                     size_t perCh = avail / (size_t)nCh_;
                     for (int i = 0; i < nCh_; i++) {
                         auto& f = files_[i];
-                        if (!f.fp) continue;
+                        if (!openFileOnFirstFrame(i, readBuf_.data() + i * perCh, perCh / frameSize_)) continue;
                         size_t written = fwrite(readBuf_.data() + i * perCh, 1, perCh, f.fp);
                         if (written != perCh)
                             std::cerr << "[Storage] ch" << (i + 1)
                                       << " partial write error: " << strerror(errno) << "\n";
                         else {
-                            if (!f.hasFirstBunch && perCh >= frameSize_) {
-                                f.firstBunchID = parseBunchID(readBuf_.data() + i * perCh, frameSize_);
-                                f.hasFirstBunch = true;
-                            }
                             f.framesConsumed.fetch_add((int64_t)(perCh / frameSize_));
+                            f.bytesWritten += written;
                         }
                     }
                     std::cout << "[Storage] flush saved " << (avail / nCh_ / frameSize_)
@@ -282,12 +280,7 @@ void ModuleStorage::onIdle() {
                       << " cnt=" << cnt
                       << "\n";
 
-            if (!f.fp) continue;
-
-            if (!f.hasFirstBunch) {
-                f.firstBunchID = parseBunchID(chData, frameSize_);
-                f.hasFirstBunch = true;
-            }
+            if (!openFileOnFirstFrame(i, chData, batchSize_)) continue;
 
             const uint8_t* lastFrame = chData + (batchSize_ - 1) * frameSize_;
             f.lastBunchID = parseBunchID(lastFrame, frameSize_);
@@ -330,6 +323,8 @@ void ModuleStorage::onStart() {
         files_[i].hasFirstBunch = false;
         files_[i].sequence = 0;
         files_[i].bytesWritten = 0;
+        files_[i].path.clear();
+        files_[i].openFailLogged = false;
     }
     if (saveEnabled_.load() && nCh_ > 0) {
         if (!checkDiskFree()) {
@@ -346,14 +341,10 @@ void ModuleStorage::onStart() {
         for (int i = 0; i < nCh_ && i < MAX_CH; i++) {
             auto& f = files_[i];
             f.sequence = resumeSequence(i);   // S 号续号（扫目录已有文件）
-            std::string path = buildTempPath(i, f.sequence);
-            f.fp = fopen(path.c_str(), "wb");
-            if (!f.fp)
-                std::cerr << "[Storage] Failed to open " << path << ": " << strerror(errno) << "\n";
-            else {
-                fchmod(fileno(f.fp), 0666);   // 同厂商：文件权限放开
-                std::cout << "[Storage] " << path << "\n";
-            }
+            // 文件在首帧到达时创建（文件名带首帧 bunchId，建立即定名）
+            f.fp = nullptr;
+            f.path.clear();
+            f.openFailLogged = false;
         }
         recording_ = true;
         std::cout << "[Storage] Started, recording\n";
@@ -392,7 +383,7 @@ void ModuleStorage::onStatus(msm::Message& response) {
 }
 
 void ModuleStorage::publishCompleted(const std::string& finalPath) {
-    // task 027.3：完成点（rename 成功后）发最终完整路径，载荷纯字符串（同厂商）；
+    // task 027.3：完成点（文件写完+关闭后）发最终完整路径，载荷纯字符串（同厂商）；
     // Kafka 未启用时 kafka_ 为空，直接 no-op
     if (!kafka_) return;
     if (kafka_->publish_msg(kafkaTopic_, finalPath))
@@ -409,22 +400,15 @@ void ModuleStorage::closeFiles() {
         if (!f.fp) continue;
         syncAndClose(f.fp);
         f.fp = nullptr;
-        int ch = i;
-        // 判据用 bytesWritten（每文件量，轮转即清零）；framesConsumed 是会话累计值，
-        // 轮转后不清零，会把 flush 期间开的 0 字节新文件误判为有数据
-        if (f.bytesWritten > 0) {
-            std::string tmpPath = buildTempPath(ch, f.sequence);
-            std::string finalPath = buildFinalPath(ch, f.sequence,
-                f.hasFirstBunch ? f.firstBunchID : 0);
-            if (rename(tmpPath.c_str(), finalPath.c_str()) == 0) {
-                std::cout << "[Storage] -> " << finalPath << "\n";
-                publishCompleted(finalPath);   // 时机不变量：文件写完+关闭+改名后
-            } else
-                std::cerr << "[Storage] rename failed: " << strerror(errno) << "\n";
-        } else {
-            std::string tmpPath = buildTempPath(ch, f.sequence);
-            remove(tmpPath.c_str());
+        // 文件名建立时就带首帧 bunchId，完成后不改名（用户要求）
+        if (f.bytesWritten > 0 && !f.path.empty()) {
+            std::cout << "[Storage] -> " << f.path << "\n";
+            publishCompleted(f.path);   // 时机不变量：文件写完+关闭后
+        } else if (!f.path.empty()) {
+            remove(f.path.c_str());
         }
+        f.path.clear();
+        f.openFailLogged = false;
         f.bytesWritten = 0;
         f.firstBunchID = 0;
         f.lastBunchID = 0;
@@ -438,31 +422,20 @@ void ModuleStorage::rotateFile(int ch) {
     if (!f.fp) return;
     syncAndClose(f.fp);
     f.fp = nullptr;
-    std::string tmpPath = buildTempPath(ch, f.sequence);
-    std::string finalPath = buildFinalPath(ch, f.sequence,
-        f.hasFirstBunch ? f.firstBunchID : 0);
-    if (f.bytesWritten > 0) {   // 每文件量（轮转清零），非会话累计
-        if (rename(tmpPath.c_str(), finalPath.c_str()) == 0) {
-            std::cout << "[Storage] Rotate -> " << finalPath << "\n";
-            publishCompleted(finalPath);   // 时机不变量：文件写完+关闭+改名后
-        } else
-            std::cerr << "[Storage] rename failed: " << strerror(errno) << "\n";
-    } else {
-        remove(tmpPath.c_str());
+    if (f.bytesWritten > 0 && !f.path.empty()) {
+        std::cout << "[Storage] Rotate -> " << f.path << "\n";
+        publishCompleted(f.path);   // 时机不变量：文件写完+关闭后
+    } else if (!f.path.empty()) {
+        remove(f.path.c_str());
     }
+    f.path.clear();
+    f.openFailLogged = false;
     f.sequence++;
     f.bytesWritten = 0;
     f.firstBunchID = 0;
     f.lastBunchID = 0;
     f.hasFirstBunch = false;
-    std::string newPath = buildTempPath(ch, f.sequence);
-    f.fp = fopen(newPath.c_str(), "wb");
-    if (!f.fp)
-        std::cerr << "[Storage] Rotate open failed: " << newPath << ": " << strerror(errno) << "\n";
-    else {
-        fchmod(fileno(f.fp), 0666);
-        std::cout << "[Storage] " << newPath << "\n";
-    }
+    // 新文件等首帧到达再建（文件名带首帧 bunchId）
 }
 
 std::string ModuleStorage::buildDirPath() const {
@@ -496,12 +469,50 @@ std::string ModuleStorage::filePrefix(int ch) const {
         + "-Channel" + std::to_string(physCh);
 }
 
-// 落盘过程名：B0000 占位（厂商同款）；文件完成（轮转/停采）时重命名为 B{首帧bunchId}
-std::string ModuleStorage::buildTempPath(int ch, int seq) const {
-    char seqBuf[16];
-    snprintf(seqBuf, sizeof(seqBuf), "%05d", seq);
-    return buildDirPath() + "/" + filePrefix(ch)
-        + "-B0000-S" + seqBuf + "." + fileType_;
+// 首帧到达时建文件：文件名 = RAW-R{runId}-{fileName}-fADC-Card{slot}-Channel{ch}-B{首帧bunchId}-S{seq}.{ext}
+// 建立即定名，完成（轮转/停采）不改名
+bool ModuleStorage::openFileOnFirstFrame(int ch, const uint8_t* firstFrame, size_t availFrames) {
+    auto& f = files_[ch];
+    if (f.fp) return true;
+    if (frameSize_ < 72 || !firstFrame) return false;
+    if (!f.hasFirstBunch) {
+        uint64_t bid = parseBunchID(firstFrame, frameSize_);
+        if (bid == 0 && availFrames >= 3) {
+            // FPGA 会偶发真实帧 bunch 字段=0（trig_id 正常、波形数据真实）。
+            // 文件名用后两帧倒推：B0 = B1 - (B2 - B1)
+            const uint8_t* f1 = firstFrame + frameSize_;
+            const uint8_t* f2 = firstFrame + 2 * frameSize_;
+            if (f1[0] == 0xEB && f1[1] == 0x91 && f2[0] == 0xEB && f2[1] == 0x91) {
+                uint64_t b1 = parseBunchID(f1, frameSize_);
+                uint64_t b2 = parseBunchID(f2, frameSize_);
+                if (b1 != 0 && b2 > b1 && (b2 - b1) <= 100000) {   // 步长=1e6/触发频率，100kHz→10、10kHz→100
+                    bid = b1 - (b2 - b1);
+                    std::cerr << "[Storage] ch" << (ch + 1)
+                              << " 首帧 bunch=0，用后两帧倒推 B" << bid
+                              << "（后两帧 " << b1 << "/" << b2 << "）\n";
+                }
+            }
+        }
+        f.firstBunchID = bid;
+        f.hasFirstBunch = true;
+    }
+    std::string dir = buildDirPath();
+    ensureDir(dir);
+    chmod(dir.c_str(), 0777);   // 同厂商：任意用户可读
+    std::string path = buildFinalPath(ch, f.sequence, f.firstBunchID);
+    f.fp = fopen(path.c_str(), "wb");
+    if (!f.fp) {
+        if (!f.openFailLogged) {
+            std::cerr << "[Storage] Failed to open " << path << ": " << strerror(errno) << "\n";
+            f.openFailLogged = true;
+        }
+        return false;
+    }
+    fchmod(fileno(f.fp), 0666);   // 同厂商：文件权限放开
+    f.path = path;
+    f.openFailLogged = false;
+    std::cout << "[Storage] " << path << "\n";
+    return true;
 }
 
 // 完成名：单 B = 第一帧 bunchId（不补零，与厂商 QString::number 一致）

@@ -143,6 +143,8 @@ void ModuleProcess::setFrameIndex(int idx) {
 
 void ModuleProcess::onIdle() {
     if ((consuming_.load() || flushing_.load()) && !emergencyStop_.load()) {
+        probeTriggerRate();
+        recheckTriggerRate();
         doConsumeOnce();
     }
 }
@@ -195,6 +197,8 @@ void ModuleProcess::onConfigure(const msm::Json& data) {
 void ModuleProcess::onStart() {
     emergencyStop_ = false;
     flushing_ = false;
+    rateProbed_ = false;
+    lastRateProbeMs_ = 0;
     for (int i = 0; i < nCh_; i++) {
         processedFrames_[i].store(0);
         processedBatches_[i].store(0);
@@ -417,6 +421,7 @@ int ModuleProcess::detectBunchIdStep(const uint8_t* batchBuf, size_t flen, size_
         if (f[0] != 0xEB || f[1] != 0x91) continue;
         const uint8_t* tr = f + flen - TRAILER_SIZE;
         uint64_t bid = readU48BE(tr + 2);
+        if (bid == 0) continue;   // 零 bunch 帧：真实帧、bunch 号无效
         if (b0 == 0) {
             b0 = bid;
         } else if (bid != b0) {
@@ -427,7 +432,102 @@ int ModuleProcess::detectBunchIdStep(const uint8_t* batchBuf, size_t flen, size_
     if (b0 == 0 || b1 == 0) return 1;
     int64_t diff = (int64_t)(b1 - b0);
     if (diff < 0) diff = -diff;
-    return (diff > 0 && diff <= 1000) ? (int)diff : 10;
+    // 步长 = 1e6/触发频率（同源分频）：100kHz→10、10kHz→100、1kHz→1000
+    return (diff > 0 && diff <= 100000) ? (int)diff : 10;
+}
+
+static int64_t steadyMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+// 量 bunch 步长：取 ring 里最新 64 帧，相邻非零 bunch 差即步长（同源分频）
+bool ModuleProcess::measureBunchStep(int& outStep) {
+    const size_t kProbe = 64;
+    for (int i = 0; i < nCh_; i++) {
+        auto* r = rings_[i];
+        if (!r) continue;
+        size_t flen = r->getExpectedPacketSize();
+        if (flen < TRAILER_SIZE) continue;
+        size_t avail = r->availableFrames();
+        if (avail < 2) continue;
+        size_t n = avail < kProbe ? avail : kProbe;
+        size_t off = (avail - n) * flen;          // 最新 n 帧
+        std::vector<uint8_t> tmp(n * flen);
+        if (r->peekAt(off, tmp.data(), tmp.size()) != tmp.size()) continue;
+        uint64_t prev = 0;
+        for (size_t k = 0; k < n; k++) {
+            const uint8_t* f = tmp.data() + k * flen;
+            if (f[0] != 0xEB || f[1] != 0x91) continue;
+            uint64_t bid = readU48BE(f + flen - TRAILER_SIZE + 2);
+            if (bid == 0) continue;               // 零 bunch 帧（真实帧、号无效）
+            if (prev == 0) { prev = bid; continue; }
+            int64_t d = (int64_t)(bid - prev);
+            prev = bid;
+            if (d <= 0 || d > 1000000) continue;  // 回绕/上游缺口，不作步长
+            outStep = (int)d;
+            return true;
+        }
+    }
+    return false;
+}
+
+// 步长 → 批次：一批约 100ms 数据（1e6/step 帧/秒 × 0.1s = 100000/step）
+static size_t batchForStep(int step) {
+    size_t bs = (size_t)(100000 / (step > 0 ? step : 10));
+    if (bs < 1) bs = 1;
+    if (bs > 10000) bs = 10000;
+    return bs;
+}
+
+// 启动后首次消费：按实际步长校正配置里的初始批次（用户忘了改 DefaultTrigRate 也能对）
+void ModuleProcess::probeTriggerRate() {
+    if (rateProbed_) return;
+    int step = 0;
+    if (!measureBunchStep(step)) return;
+    size_t bs = batchForStep(step);
+    bunchIdStep_ = step;
+    if (bs != batchSize_) {
+        std::cout << "[" << name_ << "] 触发校正: bunch 步长 " << step
+                  << "（≈" << (1000000 / step) << " Hz）→ BatchSize "
+                  << batchSize_ << " -> " << bs << "（约 100ms/批）\n";
+        batchSize_ = bs;
+        msm::Message m("Configure");
+        m.setSender(name_);
+        m.setTarget("Storage");
+        m.data.set("BatchSize", (int)bs);
+        msm::MessageBus::instance().send(m);
+    } else {
+        std::cout << "[" << name_ << "] 触发核对: bunch 步长 " << step
+                  << "（≈" << (1000000 / step) << " Hz），BatchSize=" << bs
+                  << " 与配置一致\n";
+    }
+    rateProbed_ = true;
+    lastRateProbeMs_ = steadyMs();
+}
+
+// 每 60s 复查：步长变化接近一个数量级（≥5 倍）才调整
+void ModuleProcess::recheckTriggerRate() {
+    if (!rateProbed_) return;
+    int64_t now = steadyMs();
+    if (now - lastRateProbeMs_ < 60000) return;
+    int step = 0;
+    if (!measureBunchStep(step)) return;   // 没数据就等下次
+    lastRateProbeMs_ = now;
+    size_t bs = batchForStep(step);
+    size_t cur = batchSize_;
+    bool big = (bs >= cur * 5) || (cur >= bs * 5);
+    if (!big) return;
+    batchSize_ = bs;
+    bunchIdStep_ = step;
+    msm::Message m("Configure");
+    m.setSender(name_);
+    m.setTarget("Storage");
+    m.data.set("BatchSize", (int)bs);
+    msm::MessageBus::instance().send(m);
+    std::cout << "[" << name_ << "] 触发变化: bunch 步长 " << step
+              << "（≈" << (1000000 / step) << " Hz）→ BatchSize " << cur
+              << " -> " << bs << "\n";
 }
 
 void ModuleProcess::doConsumeOnce() {
@@ -544,8 +644,10 @@ void ModuleProcess::doConsumeOnce() {
     // Detect bunchId step from ch0
     size_t flen0 = rings_[0] ? flens[0] : 0;
     if (flen0 > 0) {
-        int detected = detectBunchIdStep(batchBuf_.data() + offsets[0], flen0, batchSize_);
-        if (detected > 0) bunchIdStep_ = detected;
+        if (batchSize_ >= 2) {
+            int detected = detectBunchIdStep(batchBuf_.data() + offsets[0], flen0, batchSize_);
+            if (detected > 0 && detected != 1) bunchIdStep_ = detected;
+        }
     }
 
     // Determine frame index: auto-align if frameIndex_ < 0

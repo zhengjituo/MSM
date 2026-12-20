@@ -712,9 +712,15 @@ async function cfgCardRemove() {
   else toast('删除失败: ' + (j.status || r.status));
 }
 
-function toggleSave() {
+async function toggleSave() {
   const cb = document.getElementById('saveCheck');
-  post('/api/msg', cb.checked ? 'enablesave' : 'disablesave');
+  // 保存开关写回配置文件（唯一真源），后端下一次 start 会重载生效
+  const { j } = await fetchJSON('/api/save-flag', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled: cb.checked })
+  });
+  toast(j.status || 'FAILED');
 }
 
 function setFrameIndex() {

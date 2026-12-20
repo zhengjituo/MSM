@@ -429,6 +429,11 @@ int main() {
     }
 
     bool saveEnabled = false;
+    // 保存开关：配置文件 startStorage 是唯一真源，勾选框/状态从这里初始化
+    try {
+        auto cj = nlohmann::json::parse(g_configEditor.getConfigJson());
+        saveEnabled = cj["app_config"].value("startStorage", false);
+    } catch (...) {}
     bool ipcWasConnected = ipc.isConnected();
 
     httplib::Server svr;
@@ -462,6 +467,16 @@ int main() {
     });
 
     svr.Post("/api/run", [&](const httplib::Request& req, httplib::Response& res) {
+        // Run：从 pending 配置重新加载保存开关，勾选框跟着配置文件走
+        {
+            std::string ierr;
+            if (g_configEditor.importConfig(g_pendingCfgPath, &ierr)) {
+                try {
+                    auto cj = nlohmann::json::parse(g_configEditor.getConfigJson());
+                    saveEnabled = cj["app_config"].value("startStorage", false);
+                } catch (...) {}
+            }
+        }
         std::string mode = req.body;
         if (mode != "hw" && mode != "sim") {
             res.set_content(R"json({"status":"invalid mode (hw or sim)"})json", "application/json");
@@ -522,6 +537,31 @@ int main() {
                 : R"({"status":"DAQ not ready"})", "application/json");
         } else {
             res.set_content(R"({"status":"IPC timeout"})", "application/json");
+        }
+    });
+
+    // 保存勾选框：写回 pending 配置的 app_config.startStorage（唯一真源）
+    svr.Post("/api/save-flag", [&](const httplib::Request& req, httplib::Response& res) {
+        try {
+            auto j = nlohmann::json::parse(req.body);
+            bool en = j.value("enabled", false);
+            msm::Message msg("SaveApp");
+            msg.setTarget("ConfigEditor");
+            msg.setSender("WebUI");
+            msg.data.set("app_config_json",
+                         std::string("{\"startStorage\":") + (en ? "true" : "false") + "}");
+            msm::Message resp = msm::MessageBus::instance().sendAndWait(msg);
+            std::string status = resp.data.get("status", "timeout");
+            if (status != "ok") {
+                res.status = (status == "timeout") ? 500 : 400;
+                res.set_content("{\"status\":\"" + status + "\"}", "application/json");
+                return;
+            }
+            saveEnabled = en;   // SSE 同步勾选框
+            res.set_content(R"({"status":"ok"})", "application/json");
+        } catch (const std::exception& e) {
+            res.status = 400;
+            res.set_content(std::string("{\"status\":\"error\",\"msg\":\"") + e.what() + "\"}", "application/json");
         }
     });
 

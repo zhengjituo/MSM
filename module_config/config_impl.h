@@ -93,6 +93,10 @@ struct ConfigImpl {
     int pv_info_freq_hz = 2;
     int run_id = 234;
     bool start_storage = false;
+    // 触发频率 kHz（批次 = 本值×100 帧，约 100ms）。默认取大（100kHz）更安全：
+    // 设小了而实际高触发时，单批帧数太少、消费跟不上会顶爆缓存；
+    // 设大了而实际低触发只影响出数延迟，运行时探测会在启动时/60s 内自动纠正。
+    double default_trig_rate_khz = 100.0;
     // Kafka 文件完成通知（task 027.3，同厂商键名）；我方默认关
     bool kafka_enabled = false;
     std::string kafka_broker;

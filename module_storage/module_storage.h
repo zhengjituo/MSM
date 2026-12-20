@@ -40,6 +40,9 @@ private:
 
     void closeFiles();
     void rotateFile(int ch);
+    // 首帧到达时建文件：文件名带首帧 bunchId（建立即定名，完成不改名）
+    // availFrames = 从 firstFrame 起可访问的帧数（首帧 bunch=0 时用后两帧倒推）
+    bool openFileOnFirstFrame(int ch, const uint8_t* firstFrame, size_t availFrames);
 
     bool checkDiskFree() const;
     uint64_t freeDiskMB() const;
@@ -47,7 +50,6 @@ private:
 
     std::string buildDirPath() const;
     std::string filePrefix(int ch) const;
-    std::string buildTempPath(int ch, int seq) const;
     std::string buildFinalPath(int ch, int seq, uint64_t firstB) const;
     int resumeSequence(int ch) const;
     void ensureDir(const std::string& path) const;
@@ -88,6 +90,8 @@ private:
         uint64_t firstBunchID = 0;
         uint64_t lastBunchID = 0;
         bool hasFirstBunch = false;
+        std::string path;              // 建文件时的最终路径（含首帧 bunchId）
+        bool openFailLogged = false;   // 打开失败只打一条日志
     };
     ChFile files_[MAX_CH];
 

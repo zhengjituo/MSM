@@ -72,6 +72,11 @@ private:
     void registerVars();
 
     void doConsumeOnce();
+    // 动态兜底：配置 DefaultTrigRate 只作初始默认；运行时按实际 bunch 步长校正，
+    // 每 60s 复查，变化接近一个数量级（≥5 倍）才调整，防抖动
+    void probeTriggerRate();
+    void recheckTriggerRate();
+    bool measureBunchStep(int& outStep);
     void extractFrame(const uint8_t* frame, size_t flen, int ch);
     void reportFormatMismatch(int ch, FrameFormat got);
 
@@ -123,6 +128,8 @@ private:
     std::vector<uint8_t> batchBuf_;
     std::atomic<int> frameIndex_{-1};  // -1 = auto-align to 100ms boundary
     int bunchIdStep_ = 10;
+    bool rateProbed_ = false;
+    int64_t lastRateProbeMs_ = 0;
 
     // Waveform snapshot for PV publication, guarded by batchMutex_.
     // Fixed capacity keeps the PV waveform record length constant.
